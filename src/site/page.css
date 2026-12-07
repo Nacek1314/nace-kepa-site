@@ -1813,3 +1813,107 @@ span.rl-pin { cursor: default; }
 @media (max-width: 860px) { .gl-list { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .gl-term, .gl-ask { padding: var(--space-4); } }
 @media print { .gl-find, .gl-act, .gl-ask, .gl-foot, .gl-in { display: none !important; } .gl-term { break-inside: avoid; } .gl-ref { text-decoration: none; } }
+
+/* Story NK-Z (2026-12-07): #story — the job told scene by scene on scroll (zsView() … zsMount() in app.js). Every scene
+   gets --u (enter … leave) and --p (pinned progress) from zsTick(); lines draw from --u and their own --a start.
+   .zs--calm (Sheet settings › Motion, system reduced motion), short screens and print: no pinning, everything drawn. */
+.zs { --rail: 52px; --zs-pad: clamp(16px, 4vw, 56px); position: relative; margin-inline: calc(-1 * var(--zs-pad)); }
+.zs-rail { position: sticky; top: 0; z-index: 5; height: var(--rail); box-sizing: border-box; padding: 0 var(--zs-pad); background: var(--paper); border-bottom: 1px solid var(--line); }
+.zs-rail ol { list-style: none; margin: 0; padding: 0; height: 100%; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.zs-rail li { min-width: 0; }
+.zs-rail button { appearance: none; background: none; border: 0; border-left: 1px solid var(--line); width: 100%; height: 100%; padding: 8px 10px; margin: 0; box-sizing: border-box; display: grid; align-content: center; gap: 2px; text-align: left; cursor: pointer;
+  font: 500 11px/14px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); transition: color .2s var(--ease), box-shadow .2s var(--ease); }
+.zs-rail li:last-child button { border-right: 1px solid var(--line); }
+.zs-rail button b { font-weight: 500; color: var(--ink); }
+.zs-rail button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zs-rail button:hover, .zs-rail button[aria-current] { color: var(--ink); }
+.zs-rail button[aria-current] { box-shadow: inset 0 -2px 0 var(--redline); }
+.zs-rail button[aria-current] b { color: var(--redline); }
+.zs-rail button:focus-visible { outline: 2px solid var(--redline); outline-offset: -2px; }
+.zs-rail__bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+.zs-rail__bar i { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; transform: scaleX(var(--t, 0)); }
+
+.zs-scene { --u: 0; --p: 0; position: relative; height: 210vh; border-bottom: 1px solid var(--line); }
+.zs-intro { height: 160vh; }
+.zs-end { height: 180vh; border-bottom: 0; }
+.zs-pin { position: sticky; top: var(--rail); height: calc(100vh - var(--rail)); height: calc(100svh - var(--rail)); box-sizing: border-box; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(24px, 4vw, 64px); padding: var(--space-8) var(--zs-pad); }
+.zs-intro .zs-pin { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.zs-scene--flip .zs-txt { order: 2; }
+.zs-txt { --r: clamp(0, calc((var(--u) - .16) * 5), 1); position: relative; z-index: 1; min-width: 0; display: grid; gap: var(--space-5); align-content: center;
+  opacity: var(--r); transform: translateY(calc((1 - var(--r)) * 36px)); }
+.zs-intro .zs-txt { opacity: 1; transform: translateY(calc(var(--p) * -48px)); }
+.zs-txt .lead { max-width: 44ch; }
+.zs .display { font-size: clamp(40px, 6vw, 84px); }
+.zs-h:focus { outline: none; }
+.zs-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.zs-chips li { font: 500 12px/16px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); padding: 6px 10px; border: 1px solid var(--line-strong); background: var(--paper-raised); }
+.zs-cue { display: flex; align-items: center; gap: 12px; font: 500 12px/16px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.zs-cue i { display: block; width: 1px; height: 40px; background: var(--ink-muted); transform-origin: 50% 0; animation: zs-cue 2s var(--ease) infinite; }
+@keyframes zs-cue { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+.zs-art { position: relative; min-width: 0; height: 100%; max-height: 640px; display: block; }
+.zs-svg { width: 100%; height: 100%; overflow: visible; transform: scale(calc(.93 + var(--u) * .09)); transform-origin: 50% 60%; }
+.zs-svg--intro { max-height: 420px; transform: scale(calc(1 + var(--p) * .55)); opacity: calc(1 - var(--p) * 1.1); }
+.zs-no { position: absolute; right: var(--zs-pad); bottom: -.14em; z-index: 0; font: 600 clamp(150px, 28vw, 360px)/1 var(--font-sans); letter-spacing: -.03em; color: transparent; -webkit-text-stroke: 1px var(--line-strong);
+  opacity: .45; pointer-events: none; user-select: none; transform: translateY(calc((.5 - var(--p)) * 90px)); }
+.zs-scene--flip .zs-no { right: auto; left: var(--zs-pad); }
+
+/* The drawings: one ink, --dimension only for dimension lines, one --redline accent. */
+.zs-svg text { font: 500 13px var(--font-mono); fill: var(--ink-muted); }
+.zs-ln { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: clamp(0, calc(1 - (var(--u) * 1.25 - var(--a, 0)) * 4.5), 1); }
+.zs-tx { opacity: clamp(0, calc((var(--u) * 1.25 - var(--a, 0)) * 6), 1); }
+.zs-ln.zs-cn, .zs-ln.zs-dash { stroke-dashoffset: 0; opacity: clamp(0, calc((var(--u) * 1.25 - var(--a, 0)) * 5), 1); }
+.zs-ln.zs-cn { stroke: var(--ink-muted); stroke-width: 1; stroke-dasharray: .04 .012 .006 .012; }
+.zs-ln.zs-dash { stroke-dasharray: .03 .015; }
+.zs-ln.zs-dim { stroke: var(--dimension); stroke-width: 1.2; }
+.zs-dimt { fill: var(--dimension) !important; }
+.zs-ln.zs-red { stroke: var(--redline); stroke-width: 2; }
+.zs-redt { fill: var(--redline) !important; }
+.zs-ln.zs-mesh, .zs-ln.zs-hat, .zs-ln.zs-lead, .zs-ln.zs-halo { stroke: var(--ink-muted); stroke-width: 1; }
+.zs-ln.zs-trace { stroke: var(--ink-muted); stroke-width: 2; }
+.zs-ln.zs-sk { stroke-width: 1.4; }
+.zs-ln.zs-ok { stroke: var(--ok); stroke-width: 2.6; }
+.zs-code, .zs-bt { fill: var(--ink) !important; }
+.zs-mv { --k: clamp(0, calc((var(--u) * 1.25 - var(--a, 0)) * var(--s, 3)), 1); transform: translate(calc(var(--dx, 0) * (1 - var(--k)) * 1px), calc(var(--dy, 0) * (1 - var(--k)) * 1px)); }
+.zs-star { fill: var(--ink); opacity: clamp(0, calc((var(--u) * 1.25 - var(--a, 0)) * 6), 1); }
+.zs-dot { fill: var(--redline); opacity: clamp(0, calc((var(--u) * 1.25 - var(--a, 0)) * 6), 1); }
+.zs-draw { fill: none; stroke: var(--ink); stroke-width: .9; stroke-dasharray: 1; stroke-dashoffset: 0; animation: zs-draw 1.3s var(--ease) both; }
+.zs-draw--1 { stroke: var(--line-strong); stroke-width: .5; }
+.zs-draw--2 { animation-delay: .3s; } .zs-draw--3 { animation-delay: .65s; }
+.zs-draw-dot { fill: var(--redline); animation: zs-pop .5s var(--ease) 1.25s both; }
+@keyframes zs-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes zs-pop { from { opacity: 0; } to { opacity: 1; } }
+.zs-in a { font: 13px/18px var(--font-mono); color: var(--ink); text-underline-offset: 3px; display: inline-block; padding-block: 2px; }
+
+@media (max-width: 760px) {
+  .zs { --rail: 44px; }
+  .zs-rail button { text-align: center; padding: 0; } .zs-rail button span { display: none; }
+  .zs-pin, .zs-intro .zs-pin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: var(--space-4); padding-block: var(--space-4); }
+  .zs-art { order: -1; height: 36vh; height: 36svh; max-height: none; }
+  .zs-intro .zs-art { height: 22vh; height: 22svh; }
+  .zs-intro .zs-pin { align-content: start; }
+  .zs-scene--flip .zs-txt { order: 0; }
+  .zs-txt { gap: var(--space-3); }
+  .zs-txt .lead { font-size: 16px; line-height: 24px; }
+  .zs-chips li { font-size: 11px; padding: 4px 8px; }
+  .zs-cue { display: none; }
+  .zs-no { font-size: 140px; bottom: auto; top: 30%; }
+}
+/* Calm: no pinning, every drawing finished. Also on very short screens and in print. */
+.zs--calm .zs-scene { --u: 1 !important; --p: 0 !important; height: auto; }
+.zs--calm .zs-pin { position: static; height: auto; overflow: visible; padding-block: var(--space-16); }
+.zs--calm .zs-art { height: auto; max-height: none; }
+.zs--calm .zs-svg { height: auto; max-height: 460px; }
+.zs--calm .zs-no { display: none; }
+@media (max-height: 540px), (max-width: 340px) {
+  .zs-scene { --u: 1 !important; --p: 0 !important; height: auto; }
+  .zs-pin { position: static; height: auto; overflow: visible; padding-block: var(--space-12); grid-template-rows: none !important; }
+  .zs-art { height: auto; max-height: none; } .zs-svg { height: auto; max-height: 420px; } .zs-no { display: none; }
+}
+@media (max-width: 760px) { .zs--calm .zs-art { height: auto; } }
+@media print {
+  .zs-rail, .zs-cue, .zs-no, .zs .cta-row { display: none !important; }
+  .zs-scene { --u: 1 !important; --p: 0 !important; height: auto; break-inside: avoid; }
+  .zs-pin { position: static; height: auto; overflow: visible; }
+  .zs-art { height: auto; } .zs-svg { height: auto; max-height: 90mm; }
+}

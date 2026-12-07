@@ -12,7 +12,7 @@
   // Landing pages (2026-11-01): /portfolio/<slug>/ and /news/<slug>/ (+ /sl/…) are the same site with <meta name="nk-start">
   // naming the sheet / post to open when there is no hash. The first in-app navigation moves the address back to / or /sl/
   // (see the hashchange listener at the end), so every other view keeps its usual address.
-  function landingView() { var m = /^\/(?:sl\/)?(portfolio|news)\/([a-z0-9-]+)\/?$/.exec(location.pathname); if (m) return (m[1] === 'news' ? 'n-' : 'p-') + m[2]; var ss = /^\/(?:sl\/)?services\/([a-z0-9-]+)\/?$/.exec(location.pathname); if (ss) return 's-' + ss[1]; /* Service sheets (2026-11-26) */ var sv = /^\/(?:sl\/)?(news|services|portfolio|skills|about|glossary)\/?$/.exec(location.pathname); return sv ? (sv[1] === 'portfolio' ? 'work' : sv[1]) : ''; } // /news/ index (blog package, 2026-11-02) + section pages /services/, /portfolio/, /skills/, /about/ (2026-11-25)
+  function landingView() { var m = /^\/(?:sl\/)?(portfolio|news)\/([a-z0-9-]+)\/?$/.exec(location.pathname); if (m) return (m[1] === 'news' ? 'n-' : 'p-') + m[2]; var ss = /^\/(?:sl\/)?services\/([a-z0-9-]+)\/?$/.exec(location.pathname); if (ss) return 's-' + ss[1]; /* Service sheets (2026-11-26) */ var sv = /^\/(?:sl\/)?(news|services|portfolio|skills|about|glossary|story)\/?$/.exec(location.pathname); return sv ? (sv[1] === 'portfolio' ? 'work' : sv[1]) : ''; } // /news/ index (blog package, 2026-11-02) + section pages /services/, /portfolio/, /skills/, /about/ (2026-11-25)
   var START_VIEW = (function () { var m = document.querySelector('meta[name="nk-start"]'); return m ? String(m.getAttribute('content') || '') : landingView(); })();
   var LANDING = !!START_VIEW;
   var LAND_TITLE = LANDING ? document.title : '', LAND_LANG = document.documentElement.lang === 'sl' ? 'sl' : 'en'; // Section pages (2026-11-25): a landing page keeps the title it was built with while it shows the view it opened with
@@ -23,7 +23,7 @@
   // language's address (right-click → copy, middle-click → new tab). Only the site's own paths are touched. To remove: put
   // landingLang() back (the LANDING-only replaceState: "/sl" + the path without it) and the two <button data-lang> elements in frame().
   function langPath() {
-    var p = location.pathname; if (!/^\/(?:sl\/?)?(?:(?:portfolio|news|services)\/[a-z0-9-]+\/?|(?:news|services|portfolio|skills|about|glossary)\/?)?$/.test(p)) return;
+    var p = location.pathname; if (!/^\/(?:sl\/?)?(?:(?:portfolio|news|services)\/[a-z0-9-]+\/?|(?:news|services|portfolio|skills|about|glossary|story)\/?)?$/.test(p)) return;
     var isSl = /^\/sl(?:\/|$)/.test(p), want = lang === 'sl'; if (isSl === want) return;
     var np = langHref(lang, p);
     try { history.replaceState(history.state, '', np + location.search + location.hash); state.navHref = location.href; } catch (e) {}
@@ -42,7 +42,7 @@
   // News comes from src/data/news.json (also edited in the admin): pinned first, then newest.
   var TODAY = new Date().toISOString().slice(0, 10);
   var NEWS = (window.NK_NEWS || []).filter(function (n) { return !n.hidden && !(n.date && n.date > TODAY); }) // a post dated in the future is scheduled (blog package, 2026-11-02).sort(function (x, y) { return (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0) || String(y.date).localeCompare(String(x.date)); });
-  var PAGES = ['home', 'services', 'work', 'news', 'skills', 'about', 'studio', 'order', 'gift', 'mine', 'glossary'];
+  var PAGES = ['home', 'services', 'work', 'news', 'skills', 'about', 'studio', 'order', 'gift', 'mine', 'glossary', 'story'];
   var viewer = null;
 
   // NK monogram — the same N/K geometry as the original logo, redrawn as a drawing-sheet mark.
@@ -90,7 +90,7 @@
   // A plain click still moves inside the app: the click handler reads data-ra (the in-app hash) and sets it, exactly as the
   // old href="#…" did. To remove: raPath() / ra(), the data-ra block at the top of the click handler, and turn every
   // ' + ra('#x') + ' back into href="#x" (the two data-ra selectors in findApply() and render() fall back to href by themselves).
-  var RA_SEC = { services: '/services/', work: '/portfolio/', news: '/news/', skills: '/skills/', about: '/about/', glossary: '/glossary/' };
+  var RA_SEC = { services: '/services/', work: '/portfolio/', news: '/news/', skills: '/skills/', about: '/about/', glossary: '/glossary/', story: '/story/' };
   function raPath(h) { // '#services' → '/services/' ('' = the view has no page of its own)
     var pre = lang === 'sl' ? '/sl' : '', m, n; h = String(h).replace(/^#/, '');
     if (h === 'home') return pre + '/';
@@ -173,7 +173,7 @@
         (pm ? '<a class="hm-promo" href="#order"><span class="nk-tag nk-tag--rev">' + esc(x.promo.label) + (pm.until ? ' · ' + esc(x.promo.until.replace('{d}', pcDate(pm.until))) : '') + '</span><b>' + esc(L(pm.title)) + '</b><span aria-hidden="true">→</span></a>' : '') + '</div>' +
         hmQuick() + '</section>' +
         '<section class="block hm-how">' + head(h.howLabel, h.howTitle) + '<ol class="hm-steps">' + h.how.map(function (st, i) { return '<li><span class="hm-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(st[0]) + '</h3><p>' + esc(st[1]) + '</p></li>'; }).join('') + '</ol>' +
-        '<div class="hm-act">' + btn(ctaText(), '#order', 'primary', null, true) + '<a class="hm-link" ' + ra('#about') + '>' + esc(h.howMore) + ' →</a></div></section>' +
+        '<div class="hm-act">' + btn(ctaText(), '#order', 'primary', null, true) + '<a class="hm-link" ' + ra('#about') + '>' + esc(h.howMore) + ' →</a><a class="hm-link" ' + ra('#story') + '>' + esc(x.zs.homeLink) + ' →</a></div></section>' + // story link: Story NK-Z (2026-12-07)
         '<section class="block">' + head(x.workLabel, x.workTitle) + '<div class="grid-4 sheets">' + featured().map(sheet).join('') + '</div><div class="more">' + btn(x.seeWork + ' · ' + PROJECTS.length, '#work', null, null, true) + '</div></section>' +
         '<section class="block">' + head(x.servicesLabel, x.servicesTitle, x.servicesLead) + promoBand('promo--home') + '<div class="grid-4">' + SERVICES.map(function (s) { return service(s, false); }).join('') + '</div>' + tlHome() + '</section>' +
         (NEWS.length ? '<section class="block">' + head(x.newsLabel, x.newsTitle, x.newsLead) + '<div class="news-list">' + NEWS.slice(0, 3).map(newsCard).join('') + '</div>' + '<div class="more">' + btn(x.allNews + ' · ' + NEWS.length, '#news', null, null, true) + '</div>' + '</section>' : '') +
@@ -217,9 +217,10 @@
       var x = t();
       return '<section class="block first about-page">' + head(x.aboutLabel, x.aboutTitle, null, true) + '<div class="about-cols"><div><p class="lead">' + esc(x.aboutBody) + '</p>' + timelineDims() + '</div><div><p class="nk-label">' + esc(x.facts) + '</p>' +
         specs(pfFacts()) + pfLink() + ctCard() + '</div></div></section>' +
-        '<section class="block">' + head(x.processLabel, x.processTitle) + process(-1) + '</section>' + ctaBand();
+        '<section class="block">' + head(x.processLabel, x.processTitle) + process(-1) + '<p class="zs-in"><a ' + ra('#story') + '>' + esc(x.zs.aboutLink) + ' →</a></p></section>' + ctaBand(); // zs-in: Story NK-Z (2026-12-07)
     },
     glossary: glView, // Glossary NK-G (2026-11-27)
+    story: zsView, // Story NK-Z (2026-12-07)
     order: orderView,
     gift: giftView,
     mine: mnView, // My corner (2026-11-02)
@@ -4607,7 +4608,7 @@
     document.documentElement.lang = lang === 'sl' ? 'sl' : 'en';
     document.title = pageTitle(p);
     if (viewer) { viewer.dispose(); viewer = null; }
-    fc3dDispose(); stDispose();
+    fc3dDispose(); stDispose(); zsDispose(); // zsDispose: Story NK-Z (2026-12-07)
     closeLightbox();
     psDone();
     app.innerHTML = frame(views[p]());
@@ -4617,6 +4618,7 @@
     if (p === 'services' && state.fc.res) { fcDraw(); fc3dMount(); } // File check views + 3D preview
     if (p === 'studio') stMount();
     if (p === 'glossary') glMount(); // Glossary NK-G (2026-11-27)
+    if (p === 'story') zsMount(); // Story NK-Z (2026-12-07)
     tlMark(p === 'services' ? state.tool : ''); // Print package (2026-11-02, evening run)
     if (p === 'services' && state.tool && location.hash !== state.tlAt) { state.tlAt = location.hash; tlGo(state.tool); } else if (p !== 'services') state.tlAt = '';
     if (p === 'services' && state.mpFocus) { state.mpFocus = false; var mb = document.getElementById('material'); if (mb) { tlSetFold('material', true); mb.scrollIntoView({ block: 'start' }); var mi = mb.querySelector('input'); if (mi) mi.focus({ preventScroll: true }); } }
@@ -5016,6 +5018,166 @@
     try { navigator.clipboard.writeText(url).then(function () { if (msg) msg.textContent = x.copied; }, fail); } catch (e) { fail(); }
   }
 
+  // ---------- Story NK-Z / "Zgodba" (#story, real pages /story/ + /sl/story/; 2026-12-07) ----------
+  // Nace (2026-12-07, live): a scroll story like the cinematic agency sites, made his own. One job is told scene by scene:
+  // an intro, the eight process steps (process[] in content.js) and an end scene. Each scene is a tall section whose inner
+  // .zs-pin sticks to the screen while the visitor scrolls; zsTick() writes two numbers on every scene — --u (0 when the
+  // scene enters from below … 1 when it leaves its pinned stretch) and --p (0 … 1 inside the pinned stretch) — and the CSS
+  // does the rest: the line drawings draw themselves (stroke-dashoffset from --u and each line's own --a start), parts of
+  // the assembly scene fly together, the printer's layers grow, the text slides in and the big outline scene number
+  // drifts. The end scene joins eight points — the eight steps — into the NK monogram, then the order buttons.
+  // Drawn in the sheet's own inks (ink, --dimension inside drawings, one --redline accent); no photos, no new files.
+  // Calm motion (Sheet settings › Motion, or the system setting), print and phones without room stay readable: .zs--calm
+  // drops the pinning and shows every drawing finished. A rail at the top jumps to any scene (buttons, keyboard).
+  // Texts: zs: in content.js — only what the services, skills and home already state. Nothing stored, nothing sent.
+  // Self-contained. To remove: this block (ZS … zsMount()), 'story' in PAGES / RA_SEC / views and the two section regexes
+  // at the top, the zsDispose() / zsMount() lines in render(), the story link in views.home and views.about, the story line
+  // in fxIndex(), zs: + nav.story in content.js, the "Story NK-Z" rules at the end of page.css, `story` in SECTIONS /
+  // secTitle / secDesc / the snapshot in Site.astro, the two src/pages/**/story/ files, the 'story' entries in
+  // src/pages/og/[...path].png.ts, src/og/card.ts, astro.config.mjs and scripts/checks/sweep.cjs.
+  var ZS = null;
+  function zsA(a, extra) { return ' style="--a:' + a + (extra ? ';' + extra : '') + '"'; }
+  function zl(d, a, c) { return '<path class="zs-ln' + (c ? ' ' + c : '') + '" pathLength="1"' + zsA(a) + ' d="' + d + '"/>'; }
+  function zc(x, y, r, a, c) { return '<circle class="zs-ln' + (c ? ' ' + c : '') + '" pathLength="1"' + zsA(a) + ' cx="' + x + '" cy="' + y + '" r="' + r + '"/>'; }
+  function zr(x, y, w, h, a, c) { return '<rect class="zs-ln' + (c ? ' ' + c : '') + '" pathLength="1"' + zsA(a) + ' x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>'; }
+  function zt(x, y, s, a, c, anchor) { return '<text class="zs-tx' + (c ? ' ' + c : '') + '"' + zsA(a) + ' x="' + x + '" y="' + y + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + esc(s) + '</text>'; }
+  function zm(dx, dy, a, s, inner) { return '<g class="zs-mv"' + zsA(a, '--dx:' + dx + ';--dy:' + dy + (s ? ';--s:' + s : '')) + '>' + inner + '</g>'; } // moves from (dx, dy) to its place
+  function zb(x, y, n, a) { return zc(x, y, 11, a) + zt(x, y + 4, String(n), a + .05, 'zs-bt', 'middle'); } // item balloon
+  function zsSvg(inner, cls) { return '<svg class="zs-svg' + (cls ? ' ' + cls : '') + '" viewBox="0 0 480 360" aria-hidden="true" focusable="false">' + inner + '</svg>'; }
+  // The L-bracket used by the CAD and the simulation scenes (front face + extrusion).
+  var ZS_L = 'M110 250 L290 250 L290 220 L150 220 L150 110 L110 110 Z';
+  function zsArt(i) {
+    var o = '';
+    if (i === 1) { // Brief: a written page, a rough sketch, the open question
+      o = zr(60, 40, 210, 280, .18) + zl('M60 76 H270', .26) + zt(76, 64, 'BRIEF · NK-' + CODE.slice(3), .3, 'zs-mono');
+      [[96, 190], [116, 168], [136, 182], [156, 120], [186, 176], [206, 150], [226, 98]].forEach(function (r, k) { o += zl('M82 ' + r[0] + ' H' + (82 + r[1]), .3 + k * .035); });
+      o += zl('M300 260 L302 160 L356 158 L358 206 L420 204 L422 262 Z', .42, 'zs-sk') + zc(328, 186, 10, .52, 'zs-sk');
+      o += zl('M300 290 H422 M300 282 V298 M422 282 V298', .58, 'zs-dim') + zt(361, 314, '?', .64, 'zs-dimt', 'middle');
+      o += zc(392, 128, 22, .66, 'zs-red') + zt(392, 136, '?', .7, 'zs-redt', 'middle');
+    } else if (i === 2) { // CAD: the bracket as an isometric solid, hole, centre lines, feature tree
+      var v = 'l80 -46';
+      o = zl(ZS_L, .2) + zl('M110 110 ' + v + ' M150 110 ' + v + ' M150 220 ' + v + ' M290 220 ' + v + ' M290 250 ' + v, .32) +
+        zl('M190 64 L230 64 L230 174 L370 174 L370 204 L290 250', .42) + zc(130, 165, 9, .5) + '<ellipse class="zs-ln" pathLength="1"' + zsA(.54) + ' cx="258" cy="197" rx="15" ry="8"/>' +
+        zl('M130 145 V185 M110 165 H150 M258 182 V212', .6, 'zs-cn') + zl('M110 288 H290 M110 280 V296 M290 280 V296', .62, 'zs-dim');
+      ['Sketch1', 'Boss-Extrude1', 'Cut-Extrude1', 'Fillet1'].forEach(function (f, k) { o += zt(330, 252 + k * 18, (k ? '├ ' : '◇ ') + f, .58 + k * .04, 'zs-mono'); });
+    } else if (i === 3) { // Simulation: mesh, fixed support, load, deflected shape, the hot spot
+      o = zl(ZS_L, .2);
+      for (var gx = 130; gx < 290; gx += 20) o += zl('M' + gx + ' 220 V250', .3 + (gx - 130) / 2000, 'zs-mesh');
+      for (var gy = 130; gy < 220; gy += 20) o += zl('M110 ' + gy + ' H150', .3 + (gy - 130) / 2000, 'zs-mesh');
+      o += zl('M110 235 H290 M130 110 V220', .34, 'zs-mesh');
+      for (var hy = 112; hy < 250; hy += 14) o += zl('M110 ' + hy + ' l-14 12', .38, 'zs-hat');
+      o += zl('M96 104 V256', .38);
+      o += zl('M270 120 V206 M262 196 L270 210 L278 196', .48, 'zs-red') + zt(282, 140, 'F', .52, 'zs-redt');
+      o += zl('M150 220 L290 228 L290 258 L150 250', .62, 'zs-dim zs-dash');
+      o += zc(150, 220, 16, .7, 'zs-red') + zt(170, 206, 'σ max', .74, 'zs-redt');
+    } else if (i === 4) { // Printing: frame, bed, layers growing, the nozzle climbing with them, spool
+      o = zr(70, 30, 340, 300, .16) + zl('M100 292 H380', .24) + zl('M100 300 H380', .24, 'zs-cn') + zc(372, 72, 22, .26) + zc(372, 72, 6, .3);
+      for (var k = 0; k < 14; k++) { var y = 284 - k * 8, w = 120 - Math.round(Math.abs(k - 5) * 5); o += zl('M' + (240 - w / 2) + ' ' + y + ' H' + (240 + w / 2), .3 + k * .03); }
+      o += zm(0, 104, .3, 2.4, zl('M84 172 H396', .2) + zr(222, 150, 36, 18, .22) + zl('M232 168 L240 178 L248 168', .24, 'zs-red'));
+      o += zt(84, 50, 'X2D · P1S', .2, 'zs-mono');
+    } else if (i === 5) { // Firmware: board, ESP32 module, OLED, traces, the code
+      o = zr(50, 90, 210, 160, .16) + zr(76, 112, 70, 96, .24) + zl('M82 124 h8 v-6 h8 v6 h8 v-6 h8 v6 h8 v-6 h8', .3) + zr(86, 140, 50, 56, .32, 'zs-cn') + zt(111, 172, 'ESP32', .4, 'zs-mono', 'middle');
+      o += zr(176, 116, 64, 40, .36) + zt(208, 140, 'OLED', .42, 'zs-mono', 'middle');
+      o += zl('M146 132 H176 M146 146 H160 V150 H176 M146 170 H200 V196 M146 184 H184 V226 M146 198 H170 V226', .44, 'zs-trace');
+      o += zr(160, 222, 90, 14, .5) + zr(286, 60, 170, 240, .2);
+      ['void setup() {', '  Wire.begin();', '  oled.begin();', '}', 'void loop() {', '  readSensors();', '  drawScreen();', '}'].forEach(function (c, k) { o += zt(300, 90 + k * 24, c, .4 + k * .035, 'zs-mono zs-code'); });
+      o += zl('M296 ' + (90 + 5 * 24 - 16) + ' V' + (90 + 5 * 24 + 6), .72, 'zs-red');
+    } else if (i === 6) { // Assembly: an exploded view that closes as the visitor scrolls
+      o = zl('M120 222 L120 290 L360 290 L360 222', .2) + zr(128, 222, 14, 16, .3) + zr(338, 222, 14, 16, .3) + zl('M135 20 V300 M345 20 V300', .24, 'zs-cn');
+      o += zm(0, -55, .4, 2.6, zr(150, 248, 180, 12, .3) + zr(170, 236, 40, 12, .34));
+      o += zm(0, -110, .38, 2.6, zl('M110 200 H370 V222 H110 Z', .28));
+      o += zm(0, -160, .36, 2.6, zl('M129 184 H141 M135 184 V214', .3) + zl('M339 184 H351 M345 184 V214', .3));
+      o += zb(420, 120, 1, .62) + zl('M409 124 L370 206', .62, 'zs-lead') + zb(420, 168, 2, .66) + zl('M409 170 L330 254', .66, 'zs-lead') + zb(60, 150, 3, .7) + zl('M71 154 L128 230', .7, 'zs-lead') + zb(60, 100, 4, .74) + zl('M71 104 L130 190', .74, 'zs-lead');
+    } else if (i === 7) { // Test: load curve inside the limit, the check
+      o = zl('M70 290 H440 M70 290 V40', .18) + zl('M64 48 L70 36 L76 48 M432 284 L444 290 L432 296', .22) + zt(56, 44, 'F', .24, 'zs-mono', 'end') + zt(440, 312, 'δ', .24, 'zs-mono', 'middle');
+      for (var tx = 110; tx < 440; tx += 40) o += zl('M' + tx + ' 290 v6', .26);
+      o += zl('M70 76 H440', .32, 'zs-red zs-dash') + zt(436, 68, 'F lim', .34, 'zs-redt', 'end');
+      o += zl('M70 290 C140 250 210 170 290 140 S400 116 430 110', .4, 'zs-dim') + zc(290, 140, 6, .64) + zl('M290 140 V290', .66, 'zs-cn');
+      o += zc(380, 214, 30, .7) + zl('M366 214 L376 226 L396 202', .76, 'zs-ok');
+    } else if (i === 8) { // Delivery: the box with the part, the files beside it, the tag
+      o = zl('M90 180 H270 V300 H90 Z', .18) + zl('M90 180 L130 150 H310 L270 180 M310 150 V270 L270 300', .26) + zl('M90 180 L60 140 M270 180 L246 136', .32);
+      o += zl('M140 230 H220 V250 H170 V214 H140 Z', .4) + zc(198, 240, 5, .46);
+      ['CAD', 'STEP', 'FW', 'MP4'].forEach(function (f, k) { var x = 330 + (k % 2) * 70, y = 60 + Math.floor(k / 2) * 96; o += zl('M' + x + ' ' + y + ' h40 l14 14 v62 h-54 Z M' + (x + 40) + ' ' + y + ' v14 h14', .42 + k * .06) + zt(x + 27, y + 52, f, .46 + k * .06, 'zs-mono', 'middle'); });
+      o += zl('M210 270 l40 -10 l8 30 l-40 10 Z', .7, 'zs-red') + zc(220, 276, 3, .74, 'zs-red') + zt(238, 286, 'NK', .76, 'zs-redt', 'middle');
+    }
+    return zsSvg(o);
+  }
+  // End scene: eight points, one per step, joined into the NK monogram (the same geometry as logo()).
+  var ZS_PTS = [[14, 48], [14, 16], [30, 48], [30, 16], [38, 16], [38, 48], [52, 16], [52, 48]];
+  function zsXY(p) { return [107 + (p[0] - 14) * 7, 68 + (p[1] - 16) * 7]; }
+  function zsEnd() {
+    var o = '', P = ZS_PTS.map(zsXY), J = zsXY([38, 32]), M = function (a) { return a[0] + ' ' + a[1]; };
+    [[40, 40], [440, 30], [20, 200], [460, 180], [60, 330], [430, 330], [250, 20], [180, 340], [330, 340], [470, 100]].forEach(function (s, k) { o += zl('M' + (s[0] - 4) + ' ' + s[1] + ' h8 M' + s[0] + ' ' + (s[1] - 4) + ' v8', .2 + k * .02, 'zs-cn'); });
+    o += zl('M' + M(P[0]) + ' L' + M(P[1]) + ' L' + M(P[2]) + ' L' + M(P[3]), .46) + zl('M' + M(P[4]) + ' L' + M(P[5]), .56) + zl('M' + M(J) + ' L' + M(P[6]) + ' M' + M(J) + ' L' + M(P[7]), .6);
+    P.forEach(function (p, k) { var top = p[1] < 180; o += zc(p[0], p[1], 13, .26 + k * .025, 'zs-halo') + '<circle class="zs-star"' + zsA(.26 + k * .025) + ' cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>' + zt(p[0], top ? p[1] - 22 : p[1] + 32, String(k + 1).padStart(2, '0'), .3 + k * .025, 'zs-mono', 'middle'); });
+    o += '<rect class="zs-dot"' + zsA(.72) + ' x="380" y="236" width="42" height="42"/>';
+    return zsSvg(o, 'zs-svg--end');
+  }
+  function zsIntro() {
+    return '<svg class="zs-svg zs-svg--intro" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="zs-draw zs-draw--1" pathLength="1" x="3" y="3" width="58" height="58"/>' +
+      '<path class="zs-draw zs-draw--2" pathLength="1" d="M14 48 V16 L30 48 V16"/><path class="zs-draw zs-draw--3" pathLength="1" d="M38 16 V48 M38 32 L52 16 M38 32 L52 48"/><rect class="zs-draw-dot" x="53" y="40" width="6" height="6"/></svg>';
+  }
+  function zsView() {
+    var x = t(), k = x.zs, n = k.scenes.length, two = function (v) { return String(v).padStart(2, '0'); };
+    var rail = '<nav class="zs-rail" aria-label="' + esc(k.rail) + '"><ol>' + k.scenes.map(function (s, i) {
+      return '<li><button type="button" data-zs-go="' + (i + 1) + '" aria-label="' + esc(k.jump.replace('{n}', i + 1).replace('{t}', x.process[i] || s[0])) + '"><b>' + two(i + 1) + '</b><span>' + esc(x.process[i] || '') + '</span></button></li>';
+    }).join('') + '<li><button type="button" data-zs-go="' + (n + 1) + '" aria-label="' + esc(k.skip) + '"><b>→</b><span>' + esc(x.cta) + '</span></button></li></ol><span class="zs-rail__bar" aria-hidden="true"><i></i></span></nav>';
+    var intro = '<section class="zs-scene zs-intro" id="zs-0" data-zs-i="0" aria-labelledby="zs-h0"><div class="zs-pin"><div class="zs-txt">' +
+      '<p class="nk-label"><b>' + esc(k.label.split(' · ')[1] || 'NK-Z') + ' · </b>' + esc(k.label.split(' · ')[0]) + ' · ' + two(n) + ' / ' + two(n) + '</p>' +
+      '<h1 class="display zs-h" id="zs-h0" tabindex="-1">' + esc(k.title) + '</h1><p class="lead">' + esc(k.lead) + '</p>' +
+      '<div class="cta-row">' + btn(ctaText(), '#order', 'primary', 'lg', true) + '<button type="button" class="nk-btn nk-btn--lg" data-zs-go="' + (n + 1) + '">' + esc(k.skip) + '</button></div>' +
+      '<p class="zs-cue" aria-hidden="true"><span>' + esc(k.scroll) + '</span><i></i></p></div><div class="zs-art">' + zsIntro() + '</div></div></section>';
+    var scenes = k.scenes.map(function (s, i) {
+      var no = i + 1;
+      return '<section class="zs-scene' + (no % 2 ? '' : ' zs-scene--flip') + '" id="zs-' + no + '" data-zs-i="' + no + '" aria-labelledby="zs-h' + no + '"><div class="zs-pin">' +
+        '<span class="zs-no" aria-hidden="true">' + two(no) + '</span>' +
+        '<div class="zs-txt"><p class="nk-label"><b>' + two(no) + '</b> / ' + two(n) + ' · ' + esc(x.process[i] || '') + '</p><h2 class="sec-title zs-h" id="zs-h' + no + '" tabindex="-1">' + esc(s[0]) + '</h2>' +
+        '<p class="lead">' + esc(s[1]) + '</p><ul class="zs-chips">' + s[2].map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></div>' +
+        '<div class="zs-art">' + zsArt(no) + '</div></div></section>';
+    }).join('');
+    var end = '<section class="zs-scene zs-end" id="zs-' + (n + 1) + '" data-zs-i="' + (n + 1) + '" aria-labelledby="zs-h' + (n + 1) + '"><div class="zs-pin">' +
+      '<div class="zs-txt"><p class="nk-label"><b>NK</b> · ' + esc(k.endLabel) + '</p><h2 class="sec-title zs-h" id="zs-h' + (n + 1) + '" tabindex="-1">' + esc(x.ctaBandTitle) + '</h2>' +
+      '<p class="lead">' + esc(k.endBody) + ' ' + esc(x.ctaBandBody) + '</p><div class="cta-row">' + btn(ctaText(), '#order', 'primary', 'lg', true) + btn(x.seeWork, '#work', null, 'lg') + '</div></div>' +
+      '<div class="zs-art">' + zsEnd() + '</div></div></section>';
+    return '<div class="zs" data-zs>' + rail + intro + scenes + end + '</div>';
+  }
+  function zsDispose() { if (ZS) { ZS.off(); ZS = null; } }
+  function zsMount() {
+    zsDispose();
+    var root = app.querySelector('[data-zs]'); if (!root) return;
+    var calm = vwCalm(); root.classList.toggle('zs--calm', !!calm);
+    var scenes = Array.prototype.slice.call(root.querySelectorAll('.zs-scene')), btns = Array.prototype.slice.call(root.querySelectorAll('.zs-rail [data-zs-go]'));
+    var raf = 0, last = -1, cl = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+    function tick() {
+      raf = 0;
+      var vh = window.innerHeight || 1, cur = 0;
+      scenes.forEach(function (s, i) {
+        var r = s.getBoundingClientRect(), h = r.height || 1;
+        var u = cl((vh - r.top) / h), p = h > vh + 1 ? cl(-r.top / (h - vh)) : (r.top <= 0 ? 1 : 0);
+        var us = u.toFixed(3), ps = p.toFixed(3);
+        if (s.zsU !== us) { s.zsU = us; s.style.setProperty('--u', us); }
+        if (s.zsP !== ps) { s.zsP = ps; s.style.setProperty('--p', ps); }
+        if (r.top <= vh * .5) cur = i;
+      });
+      var rr = root.getBoundingClientRect(), tot = cl(-rr.top / Math.max(1, rr.height - vh));
+      root.style.setProperty('--t', tot.toFixed(3));
+      if (cur !== last) { last = cur; btns.forEach(function (b) { var on = +b.getAttribute('data-zs-go') === cur; if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); }
+    }
+    function on() { if (!raf) raf = requestAnimationFrame(tick); }
+    function go(e) {
+      var b = e.target.closest ? e.target.closest('[data-zs-go]') : null; if (!b || !root.contains(b)) return;
+      e.preventDefault();
+      var s = document.getElementById('zs-' + b.getAttribute('data-zs-go')); if (!s) return;
+      var c = root.classList.contains('zs--calm'), extra = c ? 0 : Math.max(0, s.offsetHeight - window.innerHeight) * .62;
+      var y = window.pageYOffset + s.getBoundingClientRect().top + extra - (c ? 8 : 0);
+      try { window.scrollTo({ top: y, behavior: c ? 'auto' : 'smooth' }); } catch (er) { window.scrollTo(0, y); }
+      var h = s.querySelector('.zs-h'); if (h) h.focus({ preventScroll: true });
+    }
+    window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on); root.addEventListener('click', go);
+    ZS = { off: function () { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); root.removeEventListener('click', go); if (raf) cancelAnimationFrame(raf); } };
+    tick();
+  }
+
   // ---------- Glossary NK-G / "Slovar" (#glossary, real pages /glossary/ + /sl/glossary/; 2026-11-27) ----------
   // The technical words a quote, a brief or this site uses (STEP, STL, FDM, PETG, tolerance, firmware …), each in a sentence
   // or two of plain language — GLOSSARY in content.js. Per term: other names, the definition, for a material the note of
@@ -5169,6 +5331,7 @@
     SERVICES.forEach(function (s) { add('services', L(s.title), L(s.body), '#s-' + s.id, findBoth(s.title) + ' ' + T.en.sv.label + ' ' + T.sl.sv.label + ' ' + L(s.get).join(' ') + ' ' + (s.time ? L(s.time) : ''), s.code); });
     PROJECTS.forEach(function (p) { add('projects', P(p, 'title'), P(p, 'description'), '#p-' + p.slug, [findBoth(p.title), findBoth(p.description), findBoth(p.details), p.category, cat(p), p.materials, p.year].join(' '), sheetNo(p)); });
     NEWS.forEach(function (n) { add('news', P(n, 'title'), P(n, 'summary'), '#n-' + n.slug, [findBoth(n.title), findBoth(n.summary), findBoth(n.body)].join(' '), fmtDate(n.date)); });
+    add('pages', x.nav.story, x.zs.fxS, '#story', 'story zgodba process postopek steps koraki how it works kako poteka scroll animation NK-Z'); // Story NK-Z (2026-12-07)
     if (GL.length) { add('pages', x.nav.glossary, x.gl.fxS, '#glossary', 'glossary slovar terms izrazi dictionary slovarcek pojmi meaning pomen what is kaj je kaj pomeni NK-G'); GL.forEach(function (g) { add('glossary', L(g.t), L(g.d), '#glossary?t=' + g.id, [findBoth(g.t), (g.aka || []).join(' '), findBoth(g.d), T.en.gl.groups[g.g], T.sl.gl.groups[g.g], 'glossary slovar term izraz what is kaj je kaj pomeni'].join(' '), ''); }); } // Glossary NK-G (2026-11-27)
     SKILLS.forEach(function (g) { g.items.forEach(function (it) { add('skills', L(it[0]), L(it[1]), '#skills', g[lang] + ' ' + findBoth(it[0]) + ' ' + findBoth(it[1]), ''); }); });
     // Search package (2026-11-13): the materials of the material picker (no price per gram — Nace, 2026-11-27) and, while PRICE_LIST is on, the rows of the price list.

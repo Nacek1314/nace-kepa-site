@@ -1,6 +1,6 @@
 var T = {
   en: {
-    nav: { home: 'Home', services: 'Services', work: 'Work', news: 'News', skills: 'Skills', about: 'About', compare: 'Compare sheets', studio: 'Part studio', gift: 'Gift card', mine: 'My corner', glossary: 'Glossary' },
+    nav: { home: 'Home', services: 'Services', work: 'Work', news: 'News', skills: 'Skills', about: 'About', compare: 'Compare sheets', studio: 'Part studio', gift: 'Gift card', mine: 'My corner', glossary: 'Glossary', story: 'Story' },
     newsLabel: 'News', newsTitle: 'From the workshop', newsLead: 'New machines, materials and finished jobs.', allNews: 'All news', readMore: 'Read', pinned: 'Pinned', newsPageTitle: 'News', newsEmpty: 'No news yet.',
     cta: 'Start a project', seeWork: 'See all work', allServices: 'All services', quote: 'Request a quote',
     status: 'Taking projects',
@@ -322,6 +322,22 @@ var T = {
       copied: 'Link copied — it opens these {n} sheets on any device.', copyFail: 'Could not copy — the link:', kept: 'Added to your shortlist: {n}.', have: 'All of these are already on your shortlist.' },
     sd: { svc: 'Service', skills: 'Skills', all: 'All skills' },
     // Service sheets (2026-11-26): one sheet per service at #s-<id> / /services/<id>/ — svView() in app.js
+    // Story NK-Z (2026-12-07): #story, /story/ — zsView() in app.js. One job told scene by scene on scroll; the eight
+    // scene titles are process[] above, the text only repeats what the services, skills and home already state.
+    zs: { label: 'Story · NK-Z', title: 'From a sketch to a working part', lead: 'One job, scene by scene, as it moves through the studio: eight steps, one engineer, one workshop in Škofja Loka.',
+      scroll: 'Scroll', rail: 'Scenes', jump: 'Scene {n}: {t}', skip: 'Skip to the end',
+      scenes: [
+        ['You describe the problem', 'About two minutes in the order form, in your own words. At the end you have a written brief, and within 48 hours a fixed-price quote or an hourly estimate.', ['Order form · 4 steps', 'Quote within 48 h']],
+        ['The part gets a model', 'Designed in SolidWorks for parts, assemblies and prototypes, built to print, machine or mold.', ['SolidWorks · 4 yrs', 'CSWA · CSWA-AM', 'STEP / IGES']],
+        ['Checked before it is made', 'Where load matters, the numbers come first: static stress analysis, tolerance stack-up and material selection.', ['SimulationXpress', 'Tolerance stack-up', 'FEA report']],
+        ['Printed in the next room', 'FDM printing on a Bambu Lab X2D, with two nozzles and a heated chamber, and on a P1S, calibrated for the material.', ['X2D · P1S', 'PLA · PETG · ASA · PA-CF · PC', 'Chamber 65 °C']],
+        ['The board gets its code', 'ESP32 and Arduino firmware: sensors, OLED interfaces, BLE and Wi-Fi, motor control, persistent storage.', ['ESP32 · ESP32-S3', 'C/C++ · MicroPython', 'Wi-Fi · BLE · MQTT']],
+        ['Everything comes together', 'Printed parts, board and wiring are fitted by hand, with heat-set inserts, magnets and mounts.', ['Heat-set inserts', 'BOM', 'Wiring diagram']],
+        ['Run under real load', 'Before it leaves the workshop, the unit runs through the load it was made for.', ['Load test', 'Quality photos']],
+        ['Delivered with its files', 'The working unit with native CAD files, STEP exports, firmware source and a walkthrough video. Shipping EU-wide or free pickup.', ['Native CAD + STEP', 'Firmware + source', 'Walkthrough video']]
+      ],
+      endLabel: 'Eight steps · one mark', endBody: 'The part, the board and the code are designed for each other from the first sketch.',
+      homeLink: 'Watch it as a story', aboutLink: 'The process as a story', fxS: 'The eight steps of a job, scene by scene' },
     // Glossary NK-G (2026-11-27): #glossary, /glossary/ — glView() in app.js; the terms are GLOSSARY at the end of this file.
     gl: { label: 'Glossary · NK-G', title: 'The words on this site, in plain language', lead: 'File formats, printing, materials and electronics terms a quote or a brief may use — each in a sentence or two, with where it matters on this site.',
       q: 'Find a term', ph: 'e.g. STEP, support, firmware', all: 'All', none: 'No term matches. Try a shorter word, or ask — I answer by e-mail.', clear: 'Clear the search',
@@ -351,7 +367,7 @@ var T = {
     eq: { phone: 'Phone (optional)', phoneB: 'Phone', phoneH: 'Only if you would rather talk it through.', errPhone: 'That does not look like a phone number.', reply: 'How should I reply?', replyO: ['By e-mail', 'With a phone call'], errReply: 'For a phone call I need your number above.', mail: 'Open in your e-mail app', vcf: 'Save contact' }
   },
   sl: {
-    nav: { home: 'Domov', services: 'Storitve', work: 'Projekti', news: 'Novice', skills: 'Znanja', about: 'O meni', compare: 'Primerjava listov', studio: 'Studio dela', gift: 'Darilni bon', mine: 'Moj kotiček', glossary: 'Slovar' },
+    nav: { home: 'Domov', services: 'Storitve', work: 'Projekti', news: 'Novice', skills: 'Znanja', about: 'O meni', compare: 'Primerjava listov', studio: 'Studio dela', gift: 'Darilni bon', mine: 'Moj kotiček', glossary: 'Slovar', story: 'Zgodba' },
     newsLabel: 'Novice', newsTitle: 'Iz delavnice', newsLead: 'Novi stroji, materiali in zaključeni projekti.', allNews: 'Vse novice', readMore: 'Preberi', pinned: 'Pripeto', newsPageTitle: 'Novice', newsEmpty: 'Novic še ni.',
     cta: 'Začni projekt', seeWork: 'Vsi projekti', allServices: 'Vse storitve', quote: 'Zahtevaj ponudbo',
     status: 'Sprejemam projekte',
@@ -658,6 +674,21 @@ var T = {
       copied: 'Povezava je kopirana — na vsaki napravi odpre te liste ({n}).', copyFail: 'Kopiranje ni uspelo — povezava:', kept: 'Dodano v vaš izbor: {n}.', have: 'Vsi ti listi so že v vašem izboru.' },
     sd: { svc: 'Storitev', skills: 'Znanja', all: 'Vsa znanja' },
     // Listi storitev (2026-11-26): en list na storitev na #s-<id> / /sl/services/<id>/ — svView() v app.js
+    // Zgodba NK-Z (2026-12-07): #story, /sl/story/ — zsView() v app.js.
+    zs: { label: 'Zgodba · NK-Z', title: 'Od skice do delujočega izdelka', lead: 'En projekt, prizor za prizorom, kot gre skozi studio: osem korakov, en inženir, ena delavnica v Škofji Loki.',
+      scroll: 'Pomaknite se navzdol', rail: 'Prizori', jump: 'Prizor {n}: {t}', skip: 'Na konec',
+      scenes: [
+        ['Opišete problem', 'Približno dve minuti v obrazcu za naročilo, s svojimi besedami. Na koncu imate pisni opis projekta, v 48 urah pa ponudbo s fiksno ceno ali urno oceno.', ['Obrazec · 4 koraki', 'Ponudba v 48 urah']],
+        ['Del dobi model', 'Modeliranje v SolidWorksu za dele, sklope in prototipe, pripravljeno za tisk, obdelavo ali kalup.', ['SolidWorks · 4 leta', 'CSWA · CSWA-AM', 'STEP / IGES']],
+        ['Preverjeno pred izdelavo', 'Kjer šteje obremenitev, so najprej na vrsti številke: statična trdnostna analiza, verige toleranc in izbira materiala.', ['SimulationXpress', 'Verige toleranc', 'Poročilo FEA']],
+        ['Natisnjeno v sosednji sobi', 'FDM tisk na Bambu Lab X2D z dvema šobama in ogrevano komoro ter na P1S, kalibrirano za material.', ['X2D · P1S', 'PLA · PETG · ASA · PA-CF · PC', 'Komora 65 °C']],
+        ['Vezje dobi kodo', 'Firmware za ESP32 in Arduino: senzorji, OLED vmesniki, BLE in Wi-Fi, krmiljenje motorjev, trajni pomnilnik.', ['ESP32 · ESP32-S3', 'C/C++ · MicroPython', 'Wi-Fi · BLE · MQTT']],
+        ['Vse se sestavi', 'Natisnjeni deli, vezje in ožičenje se sestavijo ročno, z navojnimi pušami, magneti in nosilci.', ['Navojne puše', 'Kosovnica', 'Shema vezave']],
+        ['Test pod pravo obremenitvijo', 'Preden izdelek zapusti delavnico, ga preizkusim pod obremenitvijo, za katero je narejen.', ['Obremenilni test', 'Fotografije kakovosti']],
+        ['Predano z datotekami', 'Delujoč izdelek z izvornimi CAD datotekami, izvozom STEP, izvorno kodo firmwara in video predstavitvijo. Dostava po vsej EU ali brezplačen prevzem.', ['CAD + STEP', 'Firmware + koda', 'Video predstavitev']]
+      ],
+      endLabel: 'Osem korakov · en znak', endBody: 'Ohišje, vezje in koda so že od prve skice zasnovani drug za drugega.',
+      homeLink: 'Poglejte kot zgodbo', aboutLink: 'Postopek kot zgodba', fxS: 'Osem korakov projekta, prizor za prizorom' },
     // Slovar NK-G (2026-11-27): #glossary, /sl/glossary/ — glView() v app.js; izrazi so GLOSSARY na koncu te datoteke.
     gl: { label: 'Slovar · NK-G', title: 'Izrazi s te strani, po domače', lead: 'Formati datotek, tisk, materiali in izrazi iz elektronike, ki jih lahko srečate v ponudbi ali povpraševanju — vsak v stavku ali dveh in s povezavo, kje na tej strani pride prav.',
       q: 'Poiščite izraz', ph: 'npr. STEP, podpore, firmware', all: 'Vse', none: 'Noben izraz ne ustreza. Poskusite s krajšo besedo ali vprašajte — odgovorim po e-pošti.', clear: 'Počisti iskanje',

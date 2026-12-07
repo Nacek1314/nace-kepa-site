@@ -119,6 +119,12 @@ chips, "On this site" links per term (tool, service sheet, project sheets that m
 "What you get" / "What I need" lists of a service sheet links to its entry (`glView()` … `glAuto()` in `src/site/app.js`). Buttons and
 prev / next links ("See all work", "All news", next sheet …) carry real page addresses like the cards do (`btn()` → `ra()`).
 
+**Story NK-Z** (`#story`, real pages `/story/` + `/sl/story/`; home "How it works", the process on `#about`, Find anything): one
+job told scene by scene on scroll — intro, the eight process steps, an end scene where eight points join into the NK monogram.
+Each scene pins to the screen while its line drawing draws itself (CSS from the `--u` / `--p` numbers `zsTick()` writes); a
+rail jumps to any scene. Calm motion, short screens and print show every scene finished, unpinned (`zsView()` … `zsMount()`
+in `src/site/app.js`, `zs:` in `src/site/content.js`).
+
 `#mine` ("My corner") lists what a visitor saved in their browser — shortlist, unfinished brief, saved comparisons, Part
 studio sheets and price estimates (localStorage `nk-shortlist`, `nk-order-draft`, `nk-mine`) — with print and text export
 and a "forget everything" button. Nothing is sent to the studio until it goes into a brief. Old URLs (`/services`, `/portfolio/<old-slug>`,
@@ -221,7 +227,7 @@ private repo needs a paid GitHub plan).
 ```
 src/site/Site.astro     the site (inlines src/site/*, projects from src/data/projects.json)
 src/pages/index.astro   English page (/) · src/pages/sl/index.astro Slovenian page (/sl/)
-src/pages/services/ skills/ about/ portfolio/ glossary/index.astro   section pages (+ sl/ twins)
+src/pages/services/ skills/ about/ portfolio/ glossary/ story/index.astro   section pages (+ sl/ twins)
 src/pages/portfolio/    project landing pages /portfolio/<slug>/ · src/pages/news/ news landing pages /news/<slug>/ (+ sl/ twins)
 src/pages/admin.astro   the admin dashboard (src/site/admin.js)
 src/data/projects.json  all projects, edited by the dashboard

@@ -26,6 +26,46 @@ bugs fixed, the one improvement, ideas for next time.
   (dimension lines, ranges), list "+" markers are `--ink-muted`; card hover is a border-colour step, never a lift or shadow;
   one easing curve `--ease`; mono uppercase labels stay (title-block convention, Nace's choice) at .06em tracking.
 
+## 2026-12-07 (Nace, live: "naredi to na moji spletni strani, ampak prilagojeno meni")
+
+Nace sent a screen recording of a cinematic agency site (scroll-driven full-screen scenes, a headline over each picture, slow
+zoom, a constellation at the end) and asked for the same on his site, made his own. Not copied: no pictures, words or layout
+taken from it. It is built in the sheet's own look — paper, graphite ink, `--dimension` only for dimension lines, one
+`--redline` accent, mono labels — and it does not redesign anything else. He chose: straight into the repo, animated
+technical drawings (no photos).
+
+**New: Story NK-Z / "Zgodba" (`#story`, real pages `/story/` + `/sl/story/`; `ZS` … `zsMount()` in `app.js`, `zs:` +
+`nav.story` in `content.js`, "Story NK-Z" block at the end of `page.css`, `story` in `Site.astro`, `src/pages/story/` (+ `/sl/`)):**
+one job told scene by scene on scroll. Intro (the NK monogram draws itself, h1, Start a project, Skip to the end), the eight
+process steps of `process[]` and an end scene. Each scene is a tall section whose `.zs-pin` sticks to the screen; `zsTick()`
+writes `--u` (scene enters … leaves its pinned stretch) and `--p` (pinned progress) and the CSS does the rest — every line
+of the drawing draws itself from its own `--a` start, the printer's layers grow while the nozzle climbs, the exploded
+assembly closes, the load curve runs under the limit, the big outline scene number drifts, the text slides in. The end scene
+joins eight points, one per step, into the NK monogram, then the order buttons. A rail at the top (01 … 08, →) shows where
+the visitor is (`aria-current="step"`) and jumps to any scene, moving the focus to its heading.
+- Drawings (hand-written SVG, `zsArt()`): brief page + rough sketch + the open question; the L-bracket in isometric with a
+  hole, centre lines and a feature tree; the same bracket meshed with fixed support, load F, deflected shape and the hot spot
+  at the inner corner; the printer; ESP32 board + OLED + traces + the code; the exploded enclosure with item balloons; the
+  load–deflection plot under F lim; the box with the CAD / STEP / FW / MP4 files.
+- Text: only what the site already states (services, skills, home "how it works", the about text). Process names reused.
+- Calm motion (Sheet settings › Motion or the system setting), screens under 540 px high or 340 px wide, and print: no
+  pinning, every drawing finished, one scene after the other. Phones: drawing on top, text below.
+- Entry points: home "How it works" ("Watch it as a story"), the process on #about ("The process as a story"), Find anything.
+  `/story/` has its own title, description, snapshot (the scenes as text), link-preview card and sitemap entry.
+- *To remove:* the Story block in `app.js` (its comment lists every other line), `zs:` + `nav.story` in `content.js`, the
+  "Story NK-Z" rules in `page.css`, `story` in `SECTIONS` / `secTitle` / `secDesc` / the snapshot in `Site.astro`, the two
+  `src/pages/**/story/` files and the `story` entries in `src/pages/og/[...path].png.ts`, `src/og/card.ts`,
+  `astro.config.mjs` and `scripts/checks/sweep.cjs`.
+
+**Checked:** build (84 → 86 pages); `scripts/checks/sweep.cjs` on the local preview (now with `#story` and `/story/`):
+no JS errors, no failed requests, no horizontal scroll, no "undefined", one h1 — only the 404's two h1 by design;
+`no-rates.cjs` passes. Story screenshotted at every scene, 1280 + 390 px, light + dark, `/story/` + `/sl/story/`; rail
+jump (focus lands on the scene heading); reduced motion → `zs--calm`. Order form walked through all 4 steps from the story's
+Start a project, EN 1280 + SL 390, nothing sent.
+
+**Ideas for next time:** let Nace swap a scene drawing for one of his workshop photos (admin › Settings); a "Story" button on
+project sheets that tells that project's own steps.
+
 ## 2026-11-27 (daily run)
 
 **Checked** (first daily run from Claude Code, on top of Nace's f042e2d "no published rates anywhere"): build (82 → 84 pages);

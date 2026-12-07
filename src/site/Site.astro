@@ -29,7 +29,7 @@ const item: any = project || post;
 // Section pages (2026-11-25): /services/, /portfolio/, /skills/, /about/ (+ /sl/…) are real pages like /news/ — own title,
 // description, link preview, breadcrumb and static snapshot, opening that section (src/pages/<section>/index.astro pass `view`).
 // To remove: those eight page files, SECTIONS / `sec` here, sectionCard in src/og/, the paths in astro.config.mjs (put the redirects back).
-const SECTIONS: Record<string, string> = { news: '/news/', services: '/services/', work: '/portfolio/', skills: '/skills/', about: '/about/', glossary: '/glossary/' }; // glossary: Glossary NK-G (2026-11-27)
+const SECTIONS: Record<string, string> = { news: '/news/', services: '/services/', work: '/portfolio/', skills: '/skills/', about: '/about/', glossary: '/glossary/', story: '/story/' }; // glossary: Glossary NK-G (2026-11-27); story: Story NK-Z (2026-12-07)
 const sec = !item && !service && SECTIONS[view] ? view : '';
 const secUrl = (v: string, sl = SL) => 'https://nacekepa.work' + (sl ? '/sl' : '') + SECTIONS[v];
 const landing = service ? (SL ? '/sl' : '') + '/services/' + service + '/' : item ? (SL ? '/sl' : '') + (project ? '/portfolio/' : '/news/') + item.slug + '/' : sec ? (SL ? '/sl' : '') + SECTIONS[sec] : '';
@@ -98,14 +98,16 @@ const secTitle: Record<string, string> = SL ? {
   work: 'Projekti: vsi listi (' + shown.length + ') · Nace Kepa',
   skills: T.sl.skillsPageTitle + ' · Nace Kepa',
   about: T.sl.nav.about + ' · Nace Kepa, inženirski studio, Škofja Loka',
-  glossary: 'Slovar: STEP, STL, FDM, PETG, firmware … po domače · Nace Kepa'
+  glossary: 'Slovar: STEP, STL, FDM, PETG, firmware … po domače · Nace Kepa',
+  story: T.sl.zs.title + ': projekt v osmih prizorih · Nace Kepa' // Story NK-Z (2026-12-07)
 } : {
   news: 'News · Nace Kepa',
   services: 'Services: CAD, 3D printing, firmware, custom builds · Nace Kepa',
   work: 'Work: all project sheets (' + shown.length + ') · Nace Kepa',
   skills: T.en.skillsPageTitle + ' · Nace Kepa',
   about: T.en.nav.about + ' · Nace Kepa, engineering studio, Škofja Loka',
-  glossary: 'Glossary: STEP, STL, FDM, PETG, firmware … in plain language · Nace Kepa'
+  glossary: 'Glossary: STEP, STL, FDM, PETG, firmware … in plain language · Nace Kepa',
+  story: T.en.zs.title + ': one job in eight scenes · Nace Kepa' // Story NK-Z (2026-12-07)
 };
 const secDesc: Record<string, string> = SL ? {
   news: 'Novice iz delavnice Naceta Kepe: novi stroji, materiali in zaključeni projekti.',
@@ -113,14 +115,16 @@ const secDesc: Record<string, string> = SL ? {
   work: T.sl.workPageLead.replace(/\s*Filtrirajte.*$/, '') + ' ' + catCount.map((c) => c[0] + ' (' + c[1] + ')').join(', ') + ' — Nace Kepa, inženirski studio, Škofja Loka.',
   skills: T.sl.skillsPageLead.replace(/\.$/, '') + ': ' + SKILLS.map((g) => g.sl).join(', ') + '.',
   about: T.sl.aboutTitle + '. ' + String(T.sl.aboutBody).split(/(?<=\.)\s/)[0],
-  glossary: GLOSSARY.length + ' izrazov iz CAD-a, 3D tiska, materialov in elektronike, razloženih v stavku ali dveh: ' + GLOSSARY.slice(0, 6).map((g) => tl(g.t)).join(', ') + ' … — Nace Kepa, inženirski studio, Škofja Loka.'
+  glossary: GLOSSARY.length + ' izrazov iz CAD-a, 3D tiska, materialov in elektronike, razloženih v stavku ali dveh: ' + GLOSSARY.slice(0, 6).map((g) => tl(g.t)).join(', ') + ' … — Nace Kepa, inženirski studio, Škofja Loka.',
+  story: T.sl.zs.lead + ' ' + T.sl.process.join(', ') + '.'
 } : {
   news: 'News from Nace Kepa\'s workshop: new machines, materials and finished jobs.',
   services: 'SolidWorks CAD, FDM 3D printing, ESP32 firmware and full custom builds in Škofja Loka, Slovenia — turnarounds and what you get with each service.',
   work: T.en.workPageLead.replace(/\s*Filter.*$/, '') + ' ' + catCount.map((c) => c[0] + ' (' + c[1] + ')').join(', ') + ' — Nace Kepa, engineering studio, Škofja Loka.',
   skills: T.en.skillsPageLead.replace(/\.$/, '') + ': ' + SKILLS.map((g) => g.en).join(', ') + '.',
   about: T.en.aboutTitle + '. ' + String(T.en.aboutBody).split(/(?<=\.)\s/)[0],
-  glossary: GLOSSARY.length + ' CAD, 3D printing, material and electronics terms explained in a sentence or two: ' + GLOSSARY.slice(0, 6).map((g) => tl(g.t)).join(', ') + ' … — Nace Kepa, engineering studio, Škofja Loka.'
+  glossary: GLOSSARY.length + ' CAD, 3D printing, material and electronics terms explained in a sentence or two: ' + GLOSSARY.slice(0, 6).map((g) => tl(g.t)).join(', ') + ' … — Nace Kepa, engineering studio, Škofja Loka.',
+  story: T.en.zs.lead + ' ' + T.en.process.join(', ') + '.'
 };
 let title = item ? tl(item.title) + ' · Nace Kepa' : sec ? secTitle[sec] : siteTitle;
 let description = project
@@ -309,6 +313,8 @@ const snapshot = (() => {
     return header + `<main><h1>${ex(x.gl.title)}</h1><p>${ex(x.gl.lead)}</p>` +
       groups.map((k) => `<h2>${ex(x.gl.groups[k])}</h2><dl>${GLOSSARY.filter((g) => g.g === k).map((g) => `<dt id="gl-${ex(g.id)}">${ex(tl(g.t))}</dt><dd>${ex(tl(g.d) + glNote(g))}</dd>`).join('')}</dl>`).join('') + foot;
   }
+  if (sec === 'story') // Story NK-Z (2026-12-07): the scenes as plain text
+    return header + `<main><h1>${ex(x.zs.title)}</h1><p>${ex(x.zs.lead)}</p><ol>${x.zs.scenes.map((s: any, i: number) => `<li><h2>${ex(x.process[i])}: ${ex(s[0])}</h2><p>${ex(s[1])}</p></li>`).join('')}</ol><h2>${ex(x.ctaBandTitle)}</h2><p>${ex(x.zs.endBody)} ${ex(x.ctaBandBody)}</p>` + foot;
   if (sec === 'work') return header + `<main><h1>${ex(x.workPageTitle)} · ${shown.length}</h1><p>${ex(x.workPageLead)}</p><ul>${work}</ul>` + foot;
   if (sec === 'skills') return header + `<main><h1>${ex(x.skillsPageTitle)}</h1><p>${ex(x.skillsPageLead)}</p>` +
     SKILLS.map((g: any) => `<h2>${ex(g[lang])}</h2><dl>${g.items.map((it: any) => `<dt>${ex(tl(it[0]))}</dt><dd>${ex(tl(it[1]))}</dd>`).join('')}</dl>`).join('') + foot;
