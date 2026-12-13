@@ -1814,6 +1814,30 @@ span.rl-pin { cursor: default; }
 @media (max-width: 640px) { .gl-term, .gl-ask { padding: var(--space-4); } }
 @media print { .gl-find, .gl-act, .gl-ask, .gl-foot, .gl-in { display: none !important; } .gl-term { break-inside: avoid; } .gl-ref { text-decoration: none; } }
 
+/* ---------- Plain reading NK-X (#explain; 2026-12-13) — xpView() … xpPost() in app.js. Remove with the feature. ---------- */
+.xp { display: grid; gap: var(--space-8); }
+.xp > * { min-width: 0; }
+.xp-in { display: grid; gap: var(--space-2); max-width: 860px; }
+.xp-in textarea { min-height: 168px; font: 14px/22px var(--font-mono); }
+.xp-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.xp-act [hidden] { display: none; }
+.xp-keep { font: 12px/18px var(--font-mono); color: var(--ink-muted); }
+.xp-empty, .xp-hint { margin: 0; color: var(--ink-muted); max-width: 760px; }
+.xp-hint { font: 12px/18px var(--font-mono); }
+#xp-res { display: grid; gap: var(--space-8); }
+.xp-sec { display: grid; gap: var(--space-3); min-width: 0; }
+.xp-sec > .sub { margin: 0; }
+.xp-text { max-width: 860px; padding: var(--space-6); border: 1px solid var(--line-strong); background: var(--paper-raised); font: 14px/26px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.xp-m { appearance: none; font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px solid var(--redline); border-radius: 0; margin: 0; padding: 0 1px; cursor: pointer; }
+.xp-m:hover { color: var(--redline); }
+.xp-m:focus-visible { outline: 2px solid var(--redline); outline-offset: 2px; }
+.xp-card dt { justify-content: space-between; }
+.xp-post { margin: var(--space-6) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.post-body .xp-post a { color: var(--ink); } .post-body .xp-post a:hover { color: var(--redline); }
+.xp-link { margin-top: var(--space-3); }
+@media (max-width: 640px) { .xp-text { padding: var(--space-4); } }
+@media print { .xp-in, .xp-hint, .xp .gl-act, .xp .gl-ask, .xp .gl-in, .xp-link { display: none !important; } .xp-m { border-bottom-width: 1px; } }
+
 /* Story NK-Z (2026-12-07): #story — the job told scene by scene on scroll (zsView() … zsMount() in app.js). Every scene
    gets --u (enter … leave) and --p (pinned progress) from zsTick(); lines draw from --u and their own --a start.
    .zs--calm (Sheet settings › Motion, system reduced motion), short screens and print: no pinning, everything drawn. */

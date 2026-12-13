@@ -112,6 +112,12 @@ ticks the service and opens the order form (`svView()` in `src/site/app.js`, `se
 carry the page's real address in `href` (copy link / new tab / search engines) and the in-app hash in `data-ra`; a plain click still
 moves inside the app (`ra()` in `app.js`).
 
+**Plain reading NK-X** (`#explain`; the glossary page, Find anything): a visitor pastes a quote, a brief or an e-mail and every
+term the glossary explains is marked in the text and explained underneath in order of first mention (count per term, link into
+the glossary, "Copy the explanations", "Try an example" from the services' "What you get" lists). The text stays in the tab's
+memory — not stored, not in the address, not sent. The same scan (`xpScan()`) adds a "Terms in this post" row to news posts.
+`XP_MAX` … `xpPost()` in `app.js`, `xp:` in `content.js`, "Plain reading NK-X" in `page.css`.
+
 **Glossary NK-G** (`#glossary`, real pages `/glossary/` + `/sl/glossary/`; key G, the footer, the Skills page, Find anything): the
 technical words a quote or a brief uses (STEP, STL, FDM, PETG, tolerance, firmware …) in a sentence or two each — search box, group
 chips, "On this site" links per term (tool, service sheet, project sheets that mention it), "Copy link to this term"

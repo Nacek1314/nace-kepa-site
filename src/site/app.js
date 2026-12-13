@@ -42,7 +42,7 @@
   // News comes from src/data/news.json (also edited in the admin): pinned first, then newest.
   var TODAY = new Date().toISOString().slice(0, 10);
   var NEWS = (window.NK_NEWS || []).filter(function (n) { return !n.hidden && !(n.date && n.date > TODAY); }) // a post dated in the future is scheduled (blog package, 2026-11-02).sort(function (x, y) { return (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0) || String(y.date).localeCompare(String(x.date)); });
-  var PAGES = ['home', 'services', 'work', 'news', 'skills', 'about', 'studio', 'order', 'gift', 'mine', 'glossary', 'story'];
+  var PAGES = ['home', 'services', 'work', 'news', 'skills', 'about', 'studio', 'order', 'gift', 'mine', 'glossary', 'story', 'explain'];
   var viewer = null;
 
   // NK monogram — the same N/K geometry as the original logo, redrawn as a drawing-sheet mark.
@@ -76,6 +76,7 @@
     if (/^s-/.test(h) && svById(h.slice(2))) return 'service'; // Service sheets (2026-11-26)
     if (h === 'profile') { if (location.hash !== state.pfHash) { state.pfHash = location.hash; pfRead(qs); } return 'profile'; } // Studio profile NK-A (2026-11-25)
     if (h === 'glossary') { if (!GL.length) return 'home'; if (location.hash !== state.glHash) { state.glHash = location.hash; glRead(qs); } return 'glossary'; } // Glossary NK-G (2026-11-27)
+    if (h === 'explain' && !GL.length) return 'home'; // Plain reading NK-X (2026-12-13)
     if (h === 'gift' && !giftOn()) return 'home';
     return PAGES.indexOf(h) >= 0 ? h : 'home'; }
   // A hash with a language prefix (#en-…, #sl-… from shared links and feeds) would switch the language back on render,
@@ -220,6 +221,7 @@
         '<section class="block">' + head(x.processLabel, x.processTitle) + process(-1) + '<p class="zs-in"><a ' + ra('#story') + '>' + esc(x.zs.aboutLink) + ' →</a></p></section>' + ctaBand(); // zs-in: Story NK-Z (2026-12-07)
     },
     glossary: glView, // Glossary NK-G (2026-11-27)
+    explain: function () { return xpView(); }, // Plain reading NK-X (2026-12-13)
     story: zsView, // Story NK-Z (2026-12-07)
     order: orderView,
     gift: giftView,
@@ -308,7 +310,7 @@
       head('', P(n, 'title'), P(n, 'summary'), true, timeTag(n.date) + ' · ' + esc(rdMin(n)) + (n.pinned ? ' · ' + esc(x.pinned) : '')) +
       '<div class="post-grid">' +
       (photos.length ? '<button type="button" class="nk-sheet__art project-art post-cover" data-lb="0" aria-label="' + esc(x.openPhoto) + '"><' + 'img class="sheet-photo" src="' + esc(asset(photos[0])) + '" alt="' + esc(P(n, 'title')) + '" fetchpriority="high" decoding="async" draggable="false"></button>' : '') +
-      '<div class="post-body">' + richText(P(n, 'body')) + '<div class="cta-row">' + btn(ctaText(), '#order', 'primary', null, true) + askLink(n, 'n') + '</div>' + shareBox('n', n) + printBox('n', n) + '</div></div>' +
+      '<div class="post-body">' + richText(P(n, 'body')) + xpPost(n) /* Plain reading NK-X (2026-12-13) */ + '<div class="cta-row">' + btn(ctaText(), '#order', 'primary', null, true) + askLink(n, 'n') + '</div>' + shareBox('n', n) + printBox('n', n) + '</div></div>' +
       (photos.length > 1 ? '<div class="gallery"><p class="nk-label">' + esc(x.photos) + ' · ' + photos.length + '</p><div class="photos">' + photos.map(function (ph, k) { return '<button type="button" data-lb="' + k + '" aria-label="' + esc(x.openPhoto + ' ' + (k + 1) + ' / ' + photos.length) + '"><' + 'img src="' + esc(asset(ph)) + '" alt="' + esc(P(n, 'title') + ' · ' + (k + 1)) + '" loading="lazy" decoding="async" draggable="false"></button>'; }).join('') + '</div></div>' : '') +
       rdNav(n) +
       '</section>' + blogMentions(n) + ctaBand();
@@ -4618,6 +4620,7 @@
     if (p === 'services' && state.fc.res) { fcDraw(); fc3dMount(); } // File check views + 3D preview
     if (p === 'studio') stMount();
     if (p === 'glossary') glMount(); // Glossary NK-G (2026-11-27)
+    if (p === 'explain') xpDraw(); // Plain reading NK-X (2026-12-13)
     if (p === 'story') zsMount(); // Story NK-Z (2026-12-07)
     tlMark(p === 'services' ? state.tool : ''); // Print package (2026-11-02, evening run)
     if (p === 'services' && state.tool && location.hash !== state.tlAt) { state.tlAt = location.hash; tlGo(state.tool); } else if (p !== 'services') state.tlAt = '';
@@ -4653,6 +4656,7 @@
     }
     if (el.hasAttribute('data-sv-copy')) { svCopy(el); return; } // Service sheets (2026-11-26)
     if (glClick(el)) return; // Glossary NK-G (2026-11-27)
+    if (xpClick(el)) return; // Plain reading NK-X (2026-12-13)
     if (el.hasAttribute('data-fx')) { fxOpen(el.getAttribute('data-fx')); return; } // Find anything (2026-11-12)
     if (el.hasAttribute('data-hm-go')) { hmGo(el.getAttribute('data-hm-go')); return; } // Home for orders (2026-11-26)
     if (el.hasAttribute('data-pf-act')) { pfAct(el.getAttribute('data-pf-act')); return; } // Studio profile NK-A (2026-11-25)
@@ -5245,7 +5249,7 @@
       '<div class="find-row"><input class="nk-input" id="gl-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="' + esc(k.ph) + '" value="' + esc(st.q) + '" aria-describedby="gl-out">' +
       '<button type="button" class="chip find-clear" data-gl-clear aria-label="' + esc(k.clear) + '"' + (st.q ? '' : ' hidden') + '>✕</button></div>' +
       '<div class="filters gl-filters" role="group" aria-label="' + esc(k.label.split(' · ')[0]) + '">' + chips + '</div>' +
-      '<p class="nk-label find-out" id="gl-out" role="status" aria-live="polite"></p></div>' +
+      '<p class="nk-label find-out" id="gl-out" role="status" aria-live="polite"></p>' + xpLink() /* Plain reading NK-X (2026-12-13) */ + '</div>' +
       GL_GROUPS.map(function (c) {
         return '<section class="gl-grp" data-gl-sec="' + c + '" aria-labelledby="gl-h-' + c + '"><h2 class="sub" id="gl-h-' + c + '">' + esc(k.groups[c]) + '</h2><dl class="gl-list">' + GL.filter(function (g) { return g.g === c; }).map(glTerm).join('') + '</dl></section>';
       }).join('') +
@@ -5308,6 +5312,98 @@
     return out + esc(s.slice(last));
   }
 
+  // ---------- Plain reading NK-X / "Razlaga besedila" (#explain; 2026-12-13) ----------
+  // A client who gets a quote, a brief or an e-mail full of technical words pastes it here: every term the glossary
+  // explains is marked in the text (EN and SL names, same matcher as glAuto()), and the terms are explained underneath in
+  // the order they appear, with how often each occurs, a link into the glossary and "Copy the explanations". "Try an
+  // example" fills the box with the "What you get" lists of the services (text the site already shows). The pasted text
+  // stays in this tab's memory: it is not stored, not put in the address and not sent. The same scan adds a "Terms in this
+  // post" row to news posts (xpPost()). Entry points: the glossary page, Find anything, #explain.
+  // Self-contained. To remove: this block (XP_MAX … xpPost()), 'explain' in PAGES / views, the explain line in page(), the
+  // xpDraw() line in render(), the xpClick line in the click handler, xpPost() in postView(), xpLink() in glView(), the
+  // explain line in fxIndex(), xp: + nav.explain in content.js, the "Plain reading NK-X" rules in page.css, '#explain' in
+  // scripts/checks/sweep.cjs.
+  var XP_MAX = 6000;
+  state.xp = { text: '' };
+  function xpScan(s) { // → { hits: [{ at, len, id }], ids: [term ids in order of first mention], n: { id: mentions } }
+    var r = { hits: [], ids: [], n: {} }; s = String(s == null ? '' : s);
+    if (!GL.length || !s) return r;
+    glAuto(''); // builds glRe / glNames once
+    var m; glRe.lastIndex = 0;
+    while ((m = glRe.exec(s))) {
+      var hit = glNames[m[2].toLowerCase()];
+      if (!hit || (hit.n === hit.n.toUpperCase() && m[2] !== hit.n)) continue; // a name in capitals (PC, PA, STL …) must be written in capitals
+      r.hits.push({ at: m.index + m[1].length, len: m[2].length, id: hit.id });
+      if (!r.n[hit.id]) { r.n[hit.id] = 0; r.ids.push(hit.id); }
+      r.n[hit.id]++;
+    }
+    return r;
+  }
+  function xpExample() { return SERVICES.map(function (sv) { return L(sv.title) + ': ' + (L(sv.get) || []).join(', ') + '.'; }).join('\n'); }
+  function xpLink() { return GL.length ? '<p class="gl-in xp-link"><a href="#explain">' + esc(t().xp.fromGl) + ' →</a></p>' : ''; }
+  function xpView() {
+    var k = t().xp, st = state.xp;
+    return '<section class="block first xp">' + head(k.label, k.title, k.lead, true) +
+      '<div class="xp-in"><label class="nk-label" for="xp-t">' + esc(k.q) + '</label>' +
+      '<textarea class="nk-input" id="xp-t" rows="7" maxlength="' + XP_MAX + '" spellcheck="false" placeholder="' + esc(k.ph) + '" aria-describedby="xp-keep">' + esc(st.text) + '</textarea>' +
+      '<div class="xp-act"><button type="button" class="nk-btn nk-btn--sm" data-xp="example">' + esc(k.example) + '</button>' +
+      '<button type="button" class="tb-copy" data-xp="clear">' + esc(k.clear) + '</button><span class="xp-keep" id="xp-keep">' + esc(k.keep) + '</span></div>' +
+      '<p class="nk-label find-out" id="xp-out" role="status" aria-live="polite"></p></div>' +
+      '<div id="xp-res"></div>' +
+      '<p class="gl-in"><a ' + ra('#glossary') + '>' + esc(k.all.replace('{n}', GL.length)) + ' →</a></p>' +
+      '</section>' + ctaBand();
+  }
+  function xpCard(g, n) {
+    var x = t(), k = x.xp, note = g.m && x.mp && x.mp.notes ? x.mp.notes[g.m] : '';
+    return '<div class="gl-term xp-card" id="xp-' + g.id + '" tabindex="-1"><dt><span class="gl-t">' + esc(L(g.t)) + '</span><span class="gl-aka">' + esc(x.gl.groups[g.g] || '') + ' · ' + esc((n === 1 ? k.times1 : k.timesN).replace('{n}', n)) + '</span></dt>' +
+      '<dd><p>' + esc(L(g.d)) + (note ? ' ' + esc(note) : '') + '</p><p class="gl-go"><a ' + glHref(g.id) + '>' + esc(k.open) + '<span class="vh"> — ' + esc(L(g.t)) + '</span> →</a></p></dd></div>';
+  }
+  function xpDraw() { // fills the result under the box (the box itself is not re-rendered, so it keeps the caret)
+    var box = document.getElementById('xp-res'), out = document.getElementById('xp-out'); if (!box) return;
+    var k = t().xp, s = state.xp.text, clr = app.querySelector('[data-xp="clear"]');
+    if (clr) clr.hidden = !s;
+    if (!s.trim()) { box.innerHTML = '<p class="xp-empty">' + esc(k.empty) + '</p>'; if (out) out.textContent = ''; return; }
+    var r = xpScan(s), html = '', last = 0;
+    r.hits.forEach(function (h) {
+      html += esc(s.slice(last, h.at)) + '<button type="button" class="xp-m" data-xp-to="' + h.id + '">' + esc(s.substr(h.at, h.len)) + '</button>';
+      last = h.at + h.len;
+    });
+    html += esc(s.slice(last));
+    if (out) out.textContent = r.ids.length ? (r.ids.length === 1 ? k.count1 : k.countN).replace('{n}', r.ids.length) : k.count0;
+    box.innerHTML = (r.ids.length
+      ? '<section class="xp-sec" aria-labelledby="xp-h-m"><h2 class="sub" id="xp-h-m">' + esc(k.marked) + '</h2><p class="xp-hint">' + esc(k.hint) + '</p><div class="xp-text">' + html + '</div></section>' +
+        '<section class="xp-sec" aria-labelledby="xp-h-t"><h2 class="sub" id="xp-h-t">' + esc(k.terms) + '</h2><dl class="gl-list">' + r.ids.map(function (id) { return xpCard(glById(id), r.n[id]); }).join('') + '</dl>' +
+        '<p class="gl-act"><button type="button" class="tb-copy" data-xp="copy">' + esc(k.copy) + '</button><span class="tl-msg" role="status" aria-live="polite"></span></p></section>'
+      : '<p class="gl-none xp-none">' + esc(k.none) + '</p>') +
+      '<div class="gl-ask"><h2 class="sub">' + esc(k.askT) + '</h2><p>' + esc(k.askB) + '</p><div class="cta-row">' + btn(t().gl.order, '#order', 'primary', 'sm', true) +
+      (CONTACT_EMAIL ? '<a class="nk-btn nk-btn--sm" href="mailto:' + esc(CONTACT_EMAIL) + '?subject=' + encodeURIComponent(t().gl.mailSub + ' · nacekepa.work') + '">' + esc(t().gl.mail) + '</a>' : '') + '</div></div>';
+  }
+  function xpCopyText() {
+    var x = t(), r = xpScan(state.xp.text);
+    return x.xp.terms + '\n\n' + r.ids.map(function (id) { var g = glById(id), note = g.m && x.mp && x.mp.notes ? x.mp.notes[g.m] : ''; return L(g.t) + ' — ' + L(g.d) + (note ? ' ' + note : ''); }).join('\n\n') + '\n\n' + siteUrl('glossary/');
+  }
+  function xpClick(el) {
+    if (el.hasAttribute('data-xp-to')) {
+      var card = document.getElementById('xp-' + el.getAttribute('data-xp-to'));
+      if (card) { Array.prototype.forEach.call(app.querySelectorAll('.xp-card.is-on'), function (c) { c.classList.remove('is-on'); }); card.classList.add('is-on'); card.scrollIntoView({ block: 'center', behavior: vwCalm() ? 'auto' : 'smooth' }); card.focus({ preventScroll: true }); }
+      return true;
+    }
+    if (!el.hasAttribute('data-xp')) return false;
+    var a = el.getAttribute('data-xp'), box = document.getElementById('xp-t');
+    if (a === 'example' || a === 'clear') { state.xp.text = a === 'example' ? xpExample().slice(0, XP_MAX) : ''; if (box) { box.value = state.xp.text; if (a === 'clear') box.focus(); } xpDraw(); return true; }
+    if (a === 'copy') {
+      var msg = el.parentNode.querySelector('.tl-msg'), k = t().xp, fail = function () { if (msg) msg.textContent = k.copyFail; };
+      try { navigator.clipboard.writeText(xpCopyText()).then(function () { if (msg) msg.textContent = k.copied; }, fail); } catch (e) { fail(); }
+      return true;
+    }
+    return false;
+  }
+  app.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'xp-t') { state.xp.text = String(ev.target.value).slice(0, XP_MAX); xpDraw(); } });
+  function xpPost(n) { // news post: the terms of the article the glossary explains, as links
+    var r = xpScan(P(n, 'summary') + '\n' + P(n, 'body')); if (!r.ids.length) return '';
+    return '<p class="gl-go xp-post"><span class="nk-label">' + esc(t().xp.inPost) + '</span>' + r.ids.map(function (id) { return '<a ' + glHref(id) + '>' + esc(String(L(glById(id).t)).replace(/\s*\(.*\)$/, '')) + '</a>'; }).join('') + '</p>';
+  }
+
   // ---------- Find anything / "Poišči karkoli" (Ctrl / Cmd + K or the magnifier in the header; 2026-11-12) ----------
   // One box that finds every page, tool, service, project sheet, news post, skill and FAQ answer of the site (EN or SL
   // words, with or without č š ž) and opens it with Enter. Built from the data the site already renders; nothing leaves
@@ -5332,6 +5428,7 @@
     PROJECTS.forEach(function (p) { add('projects', P(p, 'title'), P(p, 'description'), '#p-' + p.slug, [findBoth(p.title), findBoth(p.description), findBoth(p.details), p.category, cat(p), p.materials, p.year].join(' '), sheetNo(p)); });
     NEWS.forEach(function (n) { add('news', P(n, 'title'), P(n, 'summary'), '#n-' + n.slug, [findBoth(n.title), findBoth(n.summary), findBoth(n.body)].join(' '), fmtDate(n.date)); });
     add('pages', x.nav.story, x.zs.fxS, '#story', 'story zgodba process postopek steps koraki how it works kako poteka scroll animation NK-Z'); // Story NK-Z (2026-12-07)
+    if (GL.length) add('pages', x.nav.explain, x.xp.fxS, '#explain', 'explain razlaga razlozi plain reading quote ponudba brief povprasevanje paste prilepi text besedilo terms izrazi what does it mean kaj pomeni jargon NK-X'); // Plain reading NK-X (2026-12-13)
     if (GL.length) { add('pages', x.nav.glossary, x.gl.fxS, '#glossary', 'glossary slovar terms izrazi dictionary slovarcek pojmi meaning pomen what is kaj je kaj pomeni NK-G'); GL.forEach(function (g) { add('glossary', L(g.t), L(g.d), '#glossary?t=' + g.id, [findBoth(g.t), (g.aka || []).join(' '), findBoth(g.d), T.en.gl.groups[g.g], T.sl.gl.groups[g.g], 'glossary slovar term izraz what is kaj je kaj pomeni'].join(' '), ''); }); } // Glossary NK-G (2026-11-27)
     SKILLS.forEach(function (g) { g.items.forEach(function (it) { add('skills', L(it[0]), L(it[1]), '#skills', g[lang] + ' ' + findBoth(it[0]) + ' ' + findBoth(it[1]), ''); }); });
     // Search package (2026-11-13): the materials of the material picker (no price per gram — Nace, 2026-11-27) and, while PRICE_LIST is on, the rows of the price list.

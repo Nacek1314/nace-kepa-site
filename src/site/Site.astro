@@ -92,6 +92,19 @@ const SKILLS: any[] = new Function(content + '\nreturn SKILLS;')();
 const GLOSSARY: any[] = new Function(content + '\nreturn typeof GLOSSARY === "undefined" ? [] : GLOSSARY;')(); // Glossary NK-G (2026-11-27)
 const glNote = (g: any) => (g.m && T[lang].mp && T[lang].mp.notes && T[lang].mp.notes[g.m] ? ' ' + T[lang].mp.notes[g.m] : ''); // a material also carries the material picker's note, as on #glossary
 const catCount = Object.keys(CATS).map((c) => [CATS[c][lang], shown.filter((p) => p.category === c).length] as [string, number]).filter((c) => c[1]);
+// Search-result text package (2026-12-13): a search engine shows about 60 characters of a title and 155–160 of a description and
+// cuts the rest mid-sentence. fitText() takes the variants of a text from the fullest to the shortest and returns the first one
+// that fits; if none does, the shortest is cut at a sentence or word end (with "…"). Every title and description below goes
+// through it, so the result line always ends where it was meant to. `scripts/checks/seo.cjs` checks the built pages.
+const DESC_MAX = 158, TITLE_MAX = 65;
+const clipText = (v: string, max: number) => {
+  const t = String(v).replace(/\s+/g, ' ').trim(); if (t.length <= max) return t;
+  const cut = t.slice(0, max), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  if (end >= max * 0.6) return cut.slice(0, end + 1);
+  return cut.slice(0, Math.max(cut.slice(0, max - 1).lastIndexOf(' '), 1)).replace(/[\s,;:·—–(-]+$/, '') + '…';
+};
+const fitText = (variants: (string | false | null | undefined)[], max: number) => { const v = variants.filter(Boolean).map((x) => String(x).replace(/\s+/g, ' ').trim()); return v.find((x) => x.length <= max) || clipText(v[v.length - 1] || '', max); };
+const sign = SL ? 'Nace Kepa, inženirski studio, Škofja Loka.' : 'Nace Kepa, engineering studio, Škofja Loka.';
 const secTitle: Record<string, string> = SL ? {
   news: 'Novice · Nace Kepa',
   services: 'Storitve: CAD, 3D tisk, firmware, izdelki po meri · Nace Kepa',
@@ -99,15 +112,15 @@ const secTitle: Record<string, string> = SL ? {
   skills: T.sl.skillsPageTitle + ' · Nace Kepa',
   about: T.sl.nav.about + ' · Nace Kepa, inženirski studio, Škofja Loka',
   glossary: 'Slovar: STEP, STL, FDM, PETG, firmware … po domače · Nace Kepa',
-  story: T.sl.zs.title + ': projekt v osmih prizorih · Nace Kepa' // Story NK-Z (2026-12-07)
+  story: fitText([T.sl.zs.title + ': projekt v osmih prizorih · Nace Kepa', T.sl.zs.title + ' v osmih prizorih · Nace Kepa', T.sl.zs.title + ' · Nace Kepa'], TITLE_MAX) // Story NK-Z (2026-12-07)
 } : {
   news: 'News · Nace Kepa',
   services: 'Services: CAD, 3D printing, firmware, custom builds · Nace Kepa',
   work: 'Work: all project sheets (' + shown.length + ') · Nace Kepa',
   skills: T.en.skillsPageTitle + ' · Nace Kepa',
   about: T.en.nav.about + ' · Nace Kepa, engineering studio, Škofja Loka',
-  glossary: 'Glossary: STEP, STL, FDM, PETG, firmware … in plain language · Nace Kepa',
-  story: T.en.zs.title + ': one job in eight scenes · Nace Kepa' // Story NK-Z (2026-12-07)
+  glossary: 'Glossary: STEP, STL, PETG, firmware in plain language · Nace Kepa',
+  story: fitText([T.en.zs.title + ': one job in eight scenes · Nace Kepa', T.en.zs.title + ' in eight scenes · Nace Kepa', T.en.zs.title + ' · Nace Kepa'], TITLE_MAX) // Story NK-Z (2026-12-07)
 };
 const secDesc: Record<string, string> = SL ? {
   news: 'Novice iz delavnice Naceta Kepe: novi stroji, materiali in zaključeni projekti.',
@@ -115,21 +128,24 @@ const secDesc: Record<string, string> = SL ? {
   work: T.sl.workPageLead.replace(/\s*Filtrirajte.*$/, '') + ' ' + catCount.map((c) => c[0] + ' (' + c[1] + ')').join(', ') + ' — Nace Kepa, inženirski studio, Škofja Loka.',
   skills: T.sl.skillsPageLead.replace(/\.$/, '') + ': ' + SKILLS.map((g) => g.sl).join(', ') + '.',
   about: T.sl.aboutTitle + '. ' + String(T.sl.aboutBody).split(/(?<=\.)\s/)[0],
-  glossary: GLOSSARY.length + ' izrazov iz CAD-a, 3D tiska, materialov in elektronike, razloženih v stavku ali dveh: ' + GLOSSARY.slice(0, 6).map((g) => tl(g.t)).join(', ') + ' … — Nace Kepa, inženirski studio, Škofja Loka.',
-  story: T.sl.zs.lead + ' ' + T.sl.process.join(', ') + '.'
+  glossary: fitText([6, 5, 4, 3].map((n) => GLOSSARY.length + ' izrazov iz CAD-a, 3D tiska, materialov in elektronike, razloženih v stavku ali dveh: ' + GLOSSARY.slice(0, n).map((g) => tl(g.t)).join(', ') + ' …'), DESC_MAX),
+  story: fitText([T.sl.zs.lead + ' ' + T.sl.process.join(', ') + '.', T.sl.zs.lead], DESC_MAX)
 } : {
   news: 'News from Nace Kepa\'s workshop: new machines, materials and finished jobs.',
   services: 'SolidWorks CAD, FDM 3D printing, ESP32 firmware and full custom builds in Škofja Loka, Slovenia — turnarounds and what you get with each service.',
   work: T.en.workPageLead.replace(/\s*Filter.*$/, '') + ' ' + catCount.map((c) => c[0] + ' (' + c[1] + ')').join(', ') + ' — Nace Kepa, engineering studio, Škofja Loka.',
   skills: T.en.skillsPageLead.replace(/\.$/, '') + ': ' + SKILLS.map((g) => g.en).join(', ') + '.',
   about: T.en.aboutTitle + '. ' + String(T.en.aboutBody).split(/(?<=\.)\s/)[0],
-  glossary: GLOSSARY.length + ' CAD, 3D printing, material and electronics terms explained in a sentence or two: ' + GLOSSARY.slice(0, 6).map((g) => tl(g.t)).join(', ') + ' … — Nace Kepa, engineering studio, Škofja Loka.',
-  story: T.en.zs.lead + ' ' + T.en.process.join(', ') + '.'
+  glossary: fitText([6, 5, 4, 3].map((n) => GLOSSARY.length + ' CAD, 3D printing, material and electronics terms explained in a sentence or two: ' + GLOSSARY.slice(0, n).map((g) => tl(g.t)).join(', ') + ' …'), DESC_MAX),
+  story: fitText([T.en.zs.lead + ' ' + T.en.process.join(', ') + '.', T.en.zs.lead], DESC_MAX)
 };
-let title = item ? tl(item.title) + ' · Nace Kepa' : sec ? secTitle[sec] : siteTitle;
+let title = item ? fitText([tl(item.title) + ' · Nace Kepa', tl(item.title)], TITLE_MAX) : sec ? secTitle[sec] : siteTitle;
+// A project: its one-line description first, then the sheet line, the materials and the studio — as much of it as fits.
+const sheetLine = project ? (SL ? 'List ' : 'Sheet ') + sheetNo(project) + ' · ' + catName(project) + ' · ' + project.year : '';
 let description = project
-  ? [tl(project.description), (SL ? 'List ' : 'Sheet ') + sheetNo(project) + ' · ' + catName(project) + ' · ' + project.year + (project.materials ? ' · ' + project.materials : '') + ' — Nace Kepa, ' + (SL ? 'inženirski studio, Škofja Loka.' : 'engineering studio, Škofja Loka.')].filter(Boolean).join(' ')
-  : post ? (tl(post.summary) || siteDescription) : sec ? secDesc[sec] : siteDescription;
+  ? fitText([project.materials && [tl(project.description), sheetLine + ' · ' + project.materials + ' — ' + sign].filter(Boolean).join(' '), [tl(project.description), sheetLine + ' — ' + sign].filter(Boolean).join(' '),
+      [tl(project.description), sheetLine + ' — Nace Kepa.'].filter(Boolean).join(' '), [tl(project.description), sheetLine + '.'].filter(Boolean).join(' '), tl(project.description) || sheetLine + ' — ' + sign], DESC_MAX)
+  : post ? fitText([tl(post.summary) || siteDescription], DESC_MAX) : sec ? fitText([secDesc[sec]], DESC_MAX) : fitText([siteDescription], 165);
 const photoUrl = (ph: string) => 'https://nacekepa.work/' + String(ph).replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
 // Link-preview image (SEO package, 2026-11-02): a landing page gets its own drawn card from /og/… (src/og/card.ts, built per
 // language); the home pages keep /og.png. A sheet with photos still shows its first photo (a real part beats a drawing).
@@ -150,8 +166,10 @@ const services: any[] = new Function(content + '\nreturn SERVICES;')();
 const svc: any = service ? services.find((s: any) => s.id === service) : null;
 const svcUrl = (s: any, sl = SL) => 'https://nacekepa.work' + (sl ? '/sl' : '') + '/services/' + s.id + '/';
 if (svc) {
-  title = tl(svc.title) + ' · Nace Kepa, ' + (SL ? 'inženirski studio, Škofja Loka' : 'engineering studio, Škofja Loka');
-  description = tl(svc.body) + ' ' + T[lang].turnaround + ': ' + (svc.time ? tl(svc.time) : T[lang].onRequest) + '. Nace Kepa, ' + (SL ? 'inženirski studio, Škofja Loka.' : 'engineering studio, Škofja Loka.');
+  title = fitText([tl(svc.title) + ' · Nace Kepa, ' + (SL ? 'inženirski studio, Škofja Loka' : 'engineering studio, Škofja Loka'), tl(svc.title) + ' · Nace Kepa, Škofja Loka', tl(svc.title) + ' · Nace Kepa'], TITLE_MAX);
+  // What the service is, then the turnaround (the fact a searcher looks for), then the studio — the body is shortened before the turnaround is dropped.
+  const svcTail = ' ' + (svc.time ? T[lang].turnaround + ': ' + tl(svc.time) : T[lang].onRequest) + '.'; // no fixed turnaround → "Quote on request."
+  description = fitText([tl(svc.body) + svcTail + ' ' + sign, tl(svc.body) + svcTail, clipText(tl(svc.body), DESC_MAX - svcTail.length) + svcTail], DESC_MAX);
 }
 // Structured data for search engines (a data block, not executed, so the CSP script hash doesn't apply).
 // Only facts already on the page: name, place, contact, services, LinkedIn.

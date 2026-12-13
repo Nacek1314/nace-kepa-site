@@ -1,6 +1,6 @@
 var T = {
   en: {
-    nav: { home: 'Home', services: 'Services', work: 'Work', news: 'News', skills: 'Skills', about: 'About', compare: 'Compare sheets', studio: 'Part studio', gift: 'Gift card', mine: 'My corner', glossary: 'Glossary', story: 'Story' },
+    nav: { home: 'Home', services: 'Services', work: 'Work', news: 'News', skills: 'Skills', about: 'About', compare: 'Compare sheets', studio: 'Part studio', gift: 'Gift card', mine: 'My corner', glossary: 'Glossary', story: 'Story', explain: 'Explain a text' },
     newsLabel: 'News', newsTitle: 'From the workshop', newsLead: 'New machines, materials and finished jobs.', allNews: 'All news', readMore: 'Read', pinned: 'Pinned', newsPageTitle: 'News', newsEmpty: 'No news yet.',
     cta: 'Start a project', seeWork: 'See all work', allServices: 'All services', quote: 'Request a quote',
     status: 'Taking projects',
@@ -338,6 +338,16 @@ var T = {
       ],
       endLabel: 'Eight steps · one mark', endBody: 'The part, the board and the code are designed for each other from the first sketch.',
       homeLink: 'Watch it as a story', aboutLink: 'The process as a story', fxS: 'The eight steps of a job, scene by scene' },
+    // Plain reading NK-X (2026-12-13): #explain — xpView() in app.js; the explanations are the GLOSSARY terms.
+    xp: { label: 'Plain reading · NK-X', title: 'Paste a text, get its terms explained', lead: 'A quote, a brief or an e-mail full of terms such as STEP, PETG or firmware? Paste it below: every term the glossary knows is marked and explained in a sentence or two.',
+      q: 'Your text', ph: 'Paste or type the text here', example: 'Try an example', clear: 'Clear the text', keep: 'Stays in this browser tab — not stored, not sent.',
+      empty: 'Nothing to explain yet. Paste a text above, or try the example: it lists what each service delivers.',
+      count0: 'No glossary term in this text', count1: '{n} term explained', countN: '{n} terms explained',
+      marked: 'Your text, marked', hint: 'A marked word jumps to its explanation.', terms: 'The terms, in plain language', times1: '{n} mention', timesN: '{n} mentions', open: 'Open in the glossary',
+      copy: 'Copy the explanations', copied: 'Explanations copied.', copyFail: 'Copying did not work — select the text and copy it by hand.',
+      none: 'No term from the glossary is in this text. Abbreviations count only in capitals (STL, PC, PA).',
+      askT: 'A word is still unclear', askB: 'Write it in the brief or in an e-mail — the answer comes in plain language, and the term may be added to the glossary.',
+      all: 'All {n} terms of the glossary', fromGl: 'Have a whole quote or brief? Paste it and get every term explained', inPost: 'Terms in this post', fxS: 'Paste a quote or a brief — terms explained' },
     // Glossary NK-G (2026-11-27): #glossary, /glossary/ — glView() in app.js; the terms are GLOSSARY at the end of this file.
     gl: { label: 'Glossary · NK-G', title: 'The words on this site, in plain language', lead: 'File formats, printing, materials and electronics terms a quote or a brief may use — each in a sentence or two, with where it matters on this site.',
       q: 'Find a term', ph: 'e.g. STEP, support, firmware', all: 'All', none: 'No term matches. Try a shorter word, or ask — I answer by e-mail.', clear: 'Clear the search',
@@ -367,7 +377,7 @@ var T = {
     eq: { phone: 'Phone (optional)', phoneB: 'Phone', phoneH: 'Only if you would rather talk it through.', errPhone: 'That does not look like a phone number.', reply: 'How should I reply?', replyO: ['By e-mail', 'With a phone call'], errReply: 'For a phone call I need your number above.', mail: 'Open in your e-mail app', vcf: 'Save contact' }
   },
   sl: {
-    nav: { home: 'Domov', services: 'Storitve', work: 'Projekti', news: 'Novice', skills: 'Znanja', about: 'O meni', compare: 'Primerjava listov', studio: 'Studio dela', gift: 'Darilni bon', mine: 'Moj kotiček', glossary: 'Slovar', story: 'Zgodba' },
+    nav: { home: 'Domov', services: 'Storitve', work: 'Projekti', news: 'Novice', skills: 'Znanja', about: 'O meni', compare: 'Primerjava listov', studio: 'Studio dela', gift: 'Darilni bon', mine: 'Moj kotiček', glossary: 'Slovar', story: 'Zgodba', explain: 'Razlaga besedila' },
     newsLabel: 'Novice', newsTitle: 'Iz delavnice', newsLead: 'Novi stroji, materiali in zaključeni projekti.', allNews: 'Vse novice', readMore: 'Preberi', pinned: 'Pripeto', newsPageTitle: 'Novice', newsEmpty: 'Novic še ni.',
     cta: 'Začni projekt', seeWork: 'Vsi projekti', allServices: 'Vse storitve', quote: 'Zahtevaj ponudbo',
     status: 'Sprejemam projekte',
@@ -689,6 +699,16 @@ var T = {
       ],
       endLabel: 'Osem korakov · en znak', endBody: 'Ohišje, vezje in koda so že od prve skice zasnovani drug za drugega.',
       homeLink: 'Poglejte kot zgodbo', aboutLink: 'Postopek kot zgodba', fxS: 'Osem korakov projekta, prizor za prizorom' },
+    // Razlaga besedila NK-X (2026-12-13): #explain — xpView() v app.js; razlage so izrazi iz GLOSSARY.
+    xp: { label: 'Razlaga besedila · NK-X', title: 'Prilepite besedilo, izrazi dobijo razlago', lead: 'Ponudba, povpraševanje ali e-pošta, polna izrazov, kot so STEP, PETG ali firmware? Prilepite jo spodaj: vsak izraz, ki ga slovar pozna, se označi in razloži v stavku ali dveh.',
+      q: 'Vaše besedilo', ph: 'Sem prilepite ali vpišite besedilo', example: 'Poskusite s primerom', clear: 'Počisti besedilo', keep: 'Ostane v tem zavihku brskalnika — ne shrani se in ne pošlje.',
+      empty: 'Zaenkrat ni česa razložiti. Zgoraj prilepite besedilo ali poskusite s primerom: našteje, kaj dobite pri posamezni storitvi.',
+      count0: 'V besedilu ni izraza iz slovarja', count1: 'Razložen {n} izraz', countN: 'Razloženih izrazov: {n}',
+      marked: 'Vaše besedilo z oznakami', hint: 'Označena beseda skoči na svojo razlago.', terms: 'Izrazi, po domače', times1: '{n} omemba', timesN: 'Omemb: {n}', open: 'Odpri v slovarju',
+      copy: 'Kopiraj razlage', copied: 'Razlage so kopirane.', copyFail: 'Kopiranje ni uspelo — označite besedilo in ga kopirajte ročno.',
+      none: 'V besedilu ni izraza iz slovarja. Kratice štejejo samo z velikimi črkami (STL, PC, PA).',
+      askT: 'Beseda še vedno ni jasna', askB: 'Napišite jo v povpraševanje ali v e-pošto — odgovor dobite po domače, izraz pa lahko dodam v slovar.',
+      all: 'Vsi izrazi v slovarju ({n})', fromGl: 'Imate celo ponudbo ali povpraševanje? Prilepite jo in dobite razlago vseh izrazov', inPost: 'Izrazi v tej objavi', fxS: 'Prilepite ponudbo ali povpraševanje — razlaga izrazov' },
     // Slovar NK-G (2026-11-27): #glossary, /sl/glossary/ — glView() v app.js; izrazi so GLOSSARY na koncu te datoteke.
     gl: { label: 'Slovar · NK-G', title: 'Izrazi s te strani, po domače', lead: 'Formati datotek, tisk, materiali in izrazi iz elektronike, ki jih lahko srečate v ponudbi ali povpraševanju — vsak v stavku ali dveh in s povezavo, kje na tej strani pride prav.',
       q: 'Poiščite izraz', ph: 'npr. STEP, podpore, firmware', all: 'Vse', none: 'Noben izraz ne ustreza. Poskusite s krajšo besedo ali vprašajte — odgovorim po e-pošti.', clear: 'Počisti iskanje',

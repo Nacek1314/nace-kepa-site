@@ -26,6 +26,65 @@ bugs fixed, the one improvement, ideas for next time.
   (dimension lines, ranges), list "+" markers are `--ink-muted`; card hover is a border-colour step, never a lift or shadow;
   one easing curve `--ease`; mono uppercase labels stay (title-block convention, Nace's choice) at .06em tracking.
 
+## 2026-12-13 (daily run)
+
+**Checked** (on top of Nace's b35b5bd "Story NK-Z"): build (86 pages); `scripts/checks/sweep.cjs` on the local preview — home, #services,
+#work, two project sheets (one with a 3D model), #news, a post, #skills, #about, #contact, #order, service sheets, #profile, #mine, #studio,
+#gift, #glossary, #story, the landing pages, /admin/ sign-in, 404 — 1280 + 390 px, light + dark, `/` + `/sl/`: no JS errors, no failed
+requests (Google Fonts blocked in the cloud, as always), no horizontal scroll, no broken images, no "undefined" text, right page language,
+one h1 (404: two by design). `no-rates.cjs` passes (356 checks). Order form walked through all 4 steps, EN 1280 + SL 390, nothing sent.
+New **`scripts/checks/a11y.cjs`** (controls without a name, fields without a label, images without alt, duplicate ids, broken aria
+references, skipped heading levels, text contrast under 4.5 : 1 / 3 : 1, positive tabindex — 20 views, both widths, schemes and
+languages): **0 findings**. The live site could not be opened from the cloud session this time (nacekepa.work is not on the session's
+network allowlist; api.github.com answered "not enabled"), so the live check went through the laptop: the last Actions run (b35b5bd,
+2026-12-07) was a success and the live home page answered 200.
+**Fixed:** nothing was broken in the views. The search-result texts were (see the improvement).
+
+**Improvement — "search-result text" package (SEO; how the pages read in Google and in link previews):** new
+**`scripts/checks/seo.cjs`** reads the built pages and found **25 problems on 84 indexable pages**: 18 descriptions of 166–282 characters
+(a search engine shows about 155–160 and cuts the rest mid-sentence — the service pages lost their turnaround, the project pages the end
+of the sheet line) and 7 titles of 67–72 characters. Now in `Site.astro` every title and description goes through `fitText()` — the
+variants of the text from the fullest to the shortest, the first that fits wins, and only if none fits the text is cut at a sentence
+or word end: (a) **project pages** — description, sheet line, materials, studio; what does not fit is dropped from the end (studio name
+shortened first), never cut inside the sheet number; (b) **service pages** — what the service is, then the turnaround; a long body is
+shortened so the turnaround stays ("… Turnaround: 1–4 days + post-processing."); a service without a fixed turnaround says "Quote on
+request." instead of "Turnaround: Quote on request."; titles over 65 characters drop "engineering studio" ("3D printing & prototyping ·
+Nace Kepa, Škofja Loka"); (c) **/story/** — "From a sketch to a working part in eight scenes · Nace Kepa", description = the lead (the
+list of step names no longer pushes it over); (d) **/glossary/** — title 72 → 64, the example terms that fit; (e) og: / twitter: use the
+same texts. No text was invented — only shortened. After: **0 problems**; the check also verifies canonical, hreflang en / sl /
+x-default, valid JSON-LD, og:image, unique title / description per language and the sitemap entry. Run it after every build.
+*To remove:* in `Site.astro` delete `DESC_MAX` … `sign` and put the plain strings back (see `git show` of this commit).
+
+**Innovation — Plain reading NK-X / "Razlaga besedila" (`#explain`; `XP_MAX` … `xpPost()` in `app.js`, `xp:` + `nav.explain` in
+`content.js`, "Plain reading NK-X" block in `page.css`):** the glossary explains one word at a time; a client holds a whole quote, brief
+or e-mail. Here they paste it and **every term the glossary knows is marked in their text** (EN and SL names in any text, same matcher
+as `glAuto()`; a name in capitals — STL, PC, PA — only in capitals) and **explained underneath in the order of first mention**: the
+term, its group, how many times it occurs, the definition (+ the material picker's note for a material) and "Open in the glossary".
+- A marked word is a button: click / Enter jumps to its explanation (focused, red edge). A live line says "7 terms explained".
+- **"Try an example"** fills the box with the services' own "What you get" lists (text already on the site) — 14 terms explained.
+  **"Copy the explanations"** puts term — definition lines + the glossary address on the clipboard. "Clear the text".
+- **Nothing leaves the tab:** the text is kept in memory only — not in localStorage, not in the address, not sent (tested).
+- A text without a term says so; the box under the result offers Start a project / Ask by e-mail for a word that is still unclear.
+- **News posts** get a "Terms in this post" row from the same scan (the X2D post: nozzle, heated chamber, support, post-processing,
+  ABS, ASA, PA, PA-CF, PC, build volume), each a link to its glossary entry. Not on project sheets: with today's one-line
+  descriptions the scan finds one term per sheet at most, and "plate" on the Arca-Swiss sheet is not a build plate.
+- **Entry points:** the glossary page (under the search box), Find anything ("explain a text" / "razlaga besedila"), `#explain`.
+  No real page of its own yet (like `#profile`, `#mine`).
+- Tested in Playwright (140 checks: EN 1280 light, SL 390 dark touch, SL 1280 dark, EN 390 light touch): title / h1 / lang, label,
+  typed text → the right terms in order, counts, lower-case "stl" not matched, HTML in the text shown as text, marked text identical
+  to the input, Tab → mark → Enter → card focused and in view, copy (clipboard read back), card link → glossary term → Back keeps the
+  text, nothing in storage or the address, no-term text, clear (focus back in the box), example, 6000-character limit, glossary link,
+  Find anything, the post row + its links, no horizontal scroll, no JS errors; full sweep with `#explain`; a11y check clean.
+- Limits (next steps): Slovenian inflected forms are found only when the glossary lists them ("podpore" yes, "podporami" no); no
+  print layout; no `/explain/` landing page.
+*To remove:* see the comment above `var XP_MAX` in `app.js` (it lists every touched place).
+
+**Ideas for next time** (added to the list below)
+- Public: Plain reading — real page `/explain/` (+ `/sl/`) with its own title and card; print / PDF of the marked text with the explanations.
+- Public: Plain reading — Slovenian word forms (a small stem rule per term) and "words I did not find" (capitalised abbreviations the glossary lacks → "Ask about this word").
+- Admin: "Terms check" on the EN ⇄ SL tab — glossary terms a project or post uses in one language but not the other.
+- Build: run `scripts/checks/seo.cjs` in the deploy workflow so a too-long description fails the build (Nace's call — the daily run does not touch the workflow).
+
 ## 2026-12-07 (Nace, live: "naredi to na moji spletni strani, ampak prilagojeno meni")
 
 Nace sent a screen recording of a cinematic agency site (scroll-driven full-screen scenes, a headline over each picture, slow
@@ -3139,6 +3198,12 @@ Built: 2026-10-04 fit check (X2D build volume) on #services; 2026-10-04 search a
 - Admin: Glossary editor in Settings; Public: glossary links in project texts and news, "Terms on this sheet" row.
 - Public: Glossary — printable A4 list with QR; definition preview on hover / focus.
 - Public: real addresses for Find anything results and the register rows.
+- (Built 2026-12-07, Nace live: Story NK-Z `#story` + `/story/`.)
+- (Built 2026-12-13: Plain reading NK-X `#explain` — paste a quote / brief → glossary terms marked in the text and explained in order,
+  example, copy, "Terms in this post" on news posts; "search-result text" package as the improvement — every title ≤ 65 and description
+  ≤ 160 characters via `fitText()`, `scripts/checks/seo.cjs` + `a11y.cjs`.)
+- Public: Plain reading — `/explain/` landing page; print / PDF; Slovenian word forms; "words I did not find".
+- Admin: "Terms check" on the EN ⇄ SL tab. Build: `seo.cjs` in the deploy workflow (Nace's call).
 
 ## 2026-10-03 (second run)
 

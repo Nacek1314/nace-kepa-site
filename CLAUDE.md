@@ -15,9 +15,14 @@ repo stay in **English**.
 
 ```
 npm ci
-npx astro build        # must pass before anything is pushed (currently 84 pages)
+npx astro build        # must pass before anything is pushed (currently 86 pages)
 npx astro preview      # serves dist/ on http://localhost:4321 for Playwright checks
 ```
+
+Checks in `scripts/checks/` (run all of them before a push; Playwright is global, so `NODE_PATH=$(npm root -g)`):
+`sweep.cjs` (every view: JS errors, failed requests, horizontal scroll, one h1), `a11y.cjs` (names, labels, contrast, ids,
+heading order), `seo.cjs` (built pages: title / description length, canonical, hreflang, JSON-LD, sitemap — no Playwright),
+`no-rates.cjs` (no published rates).
 
 ## Where things are
 
@@ -26,7 +31,7 @@ npx astro preview      # serves dist/ on http://localhost:4321 for Playwright ch
 - Data: `src/data/projects.json`, `src/data/news.json`, `src/data/settings.json` — edited by Nace in `/admin/`
   (`src/site/admin.js`, `admin.css`).
 - Real pages: `/`, `/sl/`, `/services/`, `/services/<id>/`, `/portfolio/`, `/portfolio/<slug>/`, `/news/`, `/news/<slug>/`,
-  `/skills/`, `/about/`, `/glossary/` (+ `/sl/…`), built from `src/pages/**`; link-preview cards from `src/og/card.ts`.
+  `/skills/`, `/about/`, `/glossary/`, `/story/` (+ `/sl/…`), built from `src/pages/**`; link-preview cards from `src/og/card.ts`.
 - 3D viewer `src/site/viewer.js`, protected preview format `src/site/nkm.js`, order relay Worker `cloudflare-worker/`.
 
 ## Rules that never change
