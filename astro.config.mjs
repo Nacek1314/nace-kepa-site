@@ -15,13 +15,30 @@ const landingPaths = new Set(['/news/', '/sl/news/', '/services/', '/sl/services
   ...data('projects.json').filter((p) => !p.hidden).map((p) => ['/portfolio/' + p.slug + '/', '/sl/portfolio/' + p.slug + '/']),
   ...data('news.json').filter((n) => !n.hidden && !n.draft && !(n.date && n.date > new Date().toISOString().slice(0, 10))).map((n) => ['/news/' + n.slug + '/', '/sl/news/' + n.slug + '/'])));
 
+// Sitemap package (2026-12-14): every sitemap entry names its language pair — the English page, the Slovenian page and
+// x-default (= English), the same three addresses the page's own <link rel="alternate" hreflang> carry — so a search engine
+// learns the EN ⇄ SL pairs from the sitemap alone. <lastmod> is given only where the repo knows a real date: a news post
+// (its date) and the news index (the newest post). It used to be the build time on all pages, which changes on every
+// deploy and says nothing about the page. To remove: put `lastmod: new Date()` back in place of `serialize: sitemapEntry`.
+const newsDates = Object.fromEntries(data('news.json').filter((n) => /^\d{4}-\d{2}-\d{2}$/.test(n.date || '')).map((n) => [n.slug, n.date]));
+const today = new Date().toISOString().slice(0, 10);
+const newestPost = Object.values(newsDates).filter((d) => d <= today).sort().pop() || '';
+/** @param {import('@astrojs/sitemap').SitemapItem} item */
+const sitemapEntry = (item) => {
+  const origin = 'https://nacekepa.work', en = new URL(item.url).pathname.replace(/^\/sl\//, '/');
+  item.links = [{ lang: 'en', url: origin + en }, { lang: 'sl', url: origin + '/sl' + en }, { lang: 'x-default', url: origin + en }];
+  const post = /^\/news\/([^/]+)\/$/.exec(en), date = post ? newsDates[post[1]] : en === '/news/' ? newestPost : '';
+  if (date) item.lastmod = date; else delete item.lastmod;
+  return item;
+};
+
 // Deployed at https://nacekepa.work/ via GitHub Pages with a custom domain (public/CNAME).
 // The site is one page (src/pages/index.astro) with in-page sections; old URLs redirect into it
 // (old /portfolio/<old-slug> addresses go to the project's landing page /portfolio/<new-slug>/).
 export default defineConfig({
   site: 'https://nacekepa.work',
   trailingSlash: 'ignore',
-  integrations: [sitemap({ filter: (page) => { const path = new URL(page).pathname; return path === '/' || path === '/sl/' || landingPaths.has(path); }, lastmod: new Date() })], // home pages + landing pages only (no redirect pages, no /admin); lastmod = build date (SEO package 2026-10-20); /sl/ is the Slovenian page (2026-10-21)
+  integrations: [sitemap({ filter: (page) => { const path = new URL(page).pathname; return path === '/' || path === '/sl/' || landingPaths.has(path); }, serialize: sitemapEntry })], // home pages + landing pages only (no redirect pages, no /admin); lastmod = build date (SEO package 2026-10-20); /sl/ is the Slovenian page (2026-10-21)
   // Never inline built scripts into the HTML: the Content-Security-Policy only trusts files from this site.
   vite: { build: { assetsInlineLimit: 0 } },
   redirects: {

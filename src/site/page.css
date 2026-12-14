@@ -1941,3 +1941,12 @@ span.rl-pin { cursor: default; }
   .zs-pin { position: static; height: auto; overflow: visible; }
   .zs-art { height: auto; } .zs-svg { height: auto; max-height: 90mm; }
 }
+/* Scale NK-M (2026-12-14, #services?tool=scale): mdBox() in app.js — real size + unit, own scale / longest side, standard-scale
+   buttons (the plate tool's .pb-lay), the fit check's two views. To remove: delete this block. */
+.fit-inputs.md-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(92px, .9fr); }
+.md-out { min-height: 0; justify-items: stretch; }
+.md-line { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.pb-lays.md-lays { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+.md-lay b { font: 500 13px/18px var(--font-mono); overflow-wrap: anywhere; }
+.md-open { margin-top: var(--space-2); }
+@media (max-width: 480px) { .fit-inputs.md-inputs { grid-template-columns: 1fr 1fr; } }

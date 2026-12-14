@@ -26,6 +26,59 @@ bugs fixed, the one improvement, ideas for next time.
   (dimension lines, ranges), list "+" markers are `--ink-muted`; card hover is a border-colour step, never a lift or shadow;
   one easing curve `--ease`; mono uppercase labels stay (title-block convention, Nace's choice) at .06em tracking.
 
+## 2026-12-14 (daily run)
+
+**Checked** (on top of 9d1981c): build (86 pages); `sweep.cjs` on the local preview (now also `#services?tool=scale`) — home, #services,
+#work, two project sheets, #news, a post, #skills, #about, #contact, #order, service sheets, #profile, #mine, #studio, #gift, #glossary,
+#story, #explain, the landing pages, /admin/ sign-in, 404 — 1280 + 390 px, light + dark, `/` + `/sl/`: no JS errors, no failed requests
+(Google Fonts blocked in the cloud, as always), no horizontal scroll, no broken images, no "undefined", right language, one h1 (404: two
+by design). `a11y.cjs`: 0 findings (also on the filled Scale tool). `seo.cjs`: 0 problems. `no-rates.cjs`: 356 checks pass. Order form
+walked through all 4 steps (EN 1280, SL 390), nothing sent, no CSP message. Home, order and services looked at as screenshots. The live
+site is not reachable from the cloud session (nacekepa.work and api.github.com are not on its network allowlist), so the live check went
+through the laptop: last Actions run (9d1981c, 2026-12-13) success, live home 200; the laptop clone was clean and level with origin.
+**Fixed:** nothing was broken.
+
+**Improvement — "sitemap" package (SEO; how search engines learn the pages and the EN ⇄ SL pairs):**
+- **Language pairs in the sitemap:** each of the 84 entries now carries `xhtml:link` alternates for `en`, `sl` and `x-default` — the same
+  three addresses as the page's own hreflang links — so the Slovenian pages are tied to their English twins from the sitemap alone.
+- **Honest `<lastmod>`:** it was the build time on all 84 entries, new on every deploy (search engines ignore a date that always
+  changes). Now only where the repo knows a real date: a news post (its date) and the news index (the newest published post). Projects
+  have only a year, the other pages no date — they carry none.
+- **`seo.cjs` checks it:** the hreflang pair must be real and mutual (both addresses are built pages naming the same pair, x-default =
+  English), the sitemap entry must carry the same three alternates, a `<lastmod>` may stand only on news pages and never in the future.
+  All 84 pages pass.
+*To remove:* in `astro.config.mjs` put `lastmod: new Date()` back in place of `serialize: sitemapEntry` and delete `newsDates` …
+`sitemapEntry`; delete the "Sitemap package" lines in `seo.cjs`.
+
+**Innovation — Scale NK-M / "Merilo" (`#services?tool=scale`, T-13; `MD_UNITS` … `mdFitLink()` in `app.js`, `md:` + `tl.scale` in
+`content.js`, "Scale NK-M" block at the end of `page.css`):** the fit check answers "does my part fit"; a client with a machine, a
+building or a vehicle to show as a model asks "how big can the model be". They enter the **real size** (mm / cm / m / in) and get:
+- the **largest scale that prints in one piece** in the X2D build volume (exact, rounded to the safe side, e.g. 1:16.2) and the
+  **nearest standard scale** (1:20), chosen by default;
+- **five standard scales around it** as buttons (50:1 … 1:1000) with the model size and fits / too big; click or Enter picks one,
+  again → back to the default;
+- **"Your own scale"** ("1:25", "25", "2:1" enlarges) or **"the longest side"** in mm (150 → 1:28); the two replace each other;
+- the model drawn on the plate with the fit check's top and front views; too big → by how many mm; a side under 0.1 mm → "too small".
+- **Hand-offs:** "Start a project at this scale" (ticks 3D printing, one brief line: real size, scale, model size, fits / over by),
+  "Copy the result", "Check the model in the fit check", "How many fit on one plate?" (both receive the model size), and under the fit
+  check "Too big? Find the scale that fits" (takes the typed size). Calculation link + printed footer / QR like the other tools
+  (`…tool=scale&l=4.2&w=1.8&h=1.5&u=m&s=1-20`, or `&t=150`); only numbers, a known unit and a readable scale are read from a link.
+- In the tools index, Find anything ("scale" / "merilo"), the 3D-printing service sheet; folded on phones like every tool.
+- Facts used: only the published build volume (`BED`) and the standard drawing scales (the NK-D sheet already uses them). No prices,
+  no print times, nothing stored or sent.
+- Tested in Playwright (178 checks: EN 1280 light, SL 390 dark touch, SL 1280 dark, EN 390 light touch): default scale, limit, pick +
+  focus + keyboard toggle, own scale (valid / unreadable / bare number), longest side, inches, enlargement, an object too big for
+  1:1000, a too-small result, calculation link out and in, a hostile link ignored, copy (clipboard read back), all hand-offs, the
+  brief line in the order form (4 steps, nothing sent), index, Find anything, no horizontal scroll, no JS errors; a11y check clean.
+- Limits (next steps): the box is checked with its sides along the axes (like the fit check); no "sections" count for a model that
+  is too big; not saved in My corner.
+*To remove:* see the comment above `var MD_UNITS` in `app.js` (it lists every touched place).
+
+**Ideas for next time** (added to the list below)
+- Public: Scale — "in sections": how many pieces a too-big model needs at the chosen scale, with the cut drawn on the two views.
+- Public: Scale — read the real size from a 3D file (the file check's reader) and "Save in My corner".
+- Admin: Overview — "Sitemap" row (entries, pairs, dated pages) from the built sitemap; `dateModified` for edited news posts once the admin stores an "updated" date.
+
 ## 2026-12-13 (daily run)
 
 **Checked** (on top of Nace's b35b5bd "Story NK-Z"): build (86 pages); `scripts/checks/sweep.cjs` on the local preview — home, #services,
@@ -3204,6 +3257,11 @@ Built: 2026-10-04 fit check (X2D build volume) on #services; 2026-10-04 search a
   ≤ 160 characters via `fitText()`, `scripts/checks/seo.cjs` + `a11y.cjs`.)
 - Public: Plain reading — `/explain/` landing page; print / PDF; Slovenian word forms; "words I did not find".
 - Admin: "Terms check" on the EN ⇄ SL tab. Build: `seo.cjs` in the deploy workflow (Nace's call).
+- (Built 2026-12-14: Scale NK-M `#services?tool=scale` — real size of an object → the largest scale that prints in one piece on the X2D,
+  standard scales, own scale / longest side, hand-offs to the order form, fit check and plate tool; "sitemap" package as the
+  improvement — EN / SL / x-default pairs in every sitemap entry, `<lastmod>` only from real dates, checked by `seo.cjs`.)
+- Public: Scale — "in sections" count with the cuts drawn; real size from a 3D file; "Save in My corner".
+- Admin: Overview "Sitemap" row; `dateModified` for edited news posts (needs an "updated" date in the admin).
 
 ## 2026-10-03 (second run)
 

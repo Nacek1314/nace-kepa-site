@@ -112,6 +112,14 @@ ticks the service and opens the order form (`svView()` in `src/site/app.js`, `se
 carry the page's real address in `href` (copy link / new tab / search engines) and the in-app hash in `data-ra`; a plain click still
 moves inside the app (`ra()` in `app.js`).
 
+**Scale NK-M** (`#services?tool=scale`, the last tool on `#services`; also "Too big? Find the scale that fits" under the fit
+check): the real size of an object in mm / cm / m / in → the largest scale at which it prints in one piece in the X2D build
+volume, the nearest standard drawing scale, the model size at the standard scales around it, at a typed scale ("1:25", "2:1")
+or for a wanted longest side, drawn on the plate with the fit check's two views. Hands the result to the order form, the fit
+check and the plate tool; calculation link `#services?tool=scale&l=4.2&w=1.8&h=1.5&u=m&s=1-20` (`MD_UNITS` … `mdFitLink()` in
+`src/site/app.js`, `md:` in `src/site/content.js`). **Sitemap:** every entry names its EN / SL / x-default pair and carries a
+`<lastmod>` only where a real date is known (news) — `sitemapEntry` in `astro.config.mjs`, checked by `scripts/checks/seo.cjs`.
+
 **Plain reading NK-X** (`#explain`; the glossary page, Find anything): a visitor pastes a quote, a brief or an e-mail and every
 term the glossary explains is marked in the text and explained underneath in order of first mention (count per term, link into
 the glossary, "Copy the explanations", "Try an example" from the services' "What you get" lists). The text stays in the tab's

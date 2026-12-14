@@ -191,7 +191,7 @@
         tlWrap('material', mpBox()) +
         tlWrap('prep', prepBox()) +
         tlWrap('plate', pbBox()) +
-        (pcOn() ? (PRICE_LIST ? tlWrap('prices', pcList()) : '') + tlWrap('quote', qcBox()) : '') + tlWrap('parts', bmBox()) + (srOn() ? tlWrap('series', srBox()) : '') + (bgOn() ? tlWrap('budget', bgBox()) : '') + (mxOn() ? tlWrap('matprice', mxBox()) : '') + (scOn() ? tlWrap('schedule', scBox()) : '') + faqBox() +
+        (pcOn() ? (PRICE_LIST ? tlWrap('prices', pcList()) : '') + tlWrap('quote', qcBox()) : '') + tlWrap('parts', bmBox()) + (srOn() ? tlWrap('series', srBox()) : '') + (bgOn() ? tlWrap('budget', bgBox()) : '') + (mxOn() ? tlWrap('matprice', mxBox()) : '') + (scOn() ? tlWrap('schedule', scBox()) : '') + tlWrap('scale', mdBox()) + faqBox() +
         '<section class="block">' + head(x.processLabel, x.processTitle) + process(-1) + '</section>' + ctaBand();
     },
     work: function () {
@@ -1288,7 +1288,7 @@
     var inp = function (k) { return '<div class="nk-field"><label class="nk-field__label" for="fit-' + k + '">' + esc(f[k]) + ' · mm</label><input class="nk-input" id="fit-' + k + '" data-fit="' + k + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(state.fit[k]) + '"></div>'; };
     return '<section class="block fit">' + head(f.label, f.title, f.lead) + '<div class="fit-grid"><div class="fit-form"><div class="fit-inputs">' + inp('l') + inp('w') + inp('h') + '</div>' +
       '<div class="fit-out" id="fit-out" role="status" aria-live="polite">' + fitResult(r) + '</div>' +
-      '<div class="cta-row"><button type="button" class="nk-btn nk-btn--primary" data-fit-go>' + esc(f.cta) + '<span class="nk-btn__arrow" aria-hidden="true">→</span></button></div>' + pbFitLink() + bmFitLink() +
+      '<div class="cta-row"><button type="button" class="nk-btn nk-btn--primary" data-fit-go>' + esc(f.cta) + '<span class="nk-btn__arrow" aria-hidden="true">→</span></button></div>' + pbFitLink() + bmFitLink() + mdFitLink() +
       '<p class="fit-note">' + esc(f.note) + '</p></div>' +
       '<figure class="fit-fig"><div class="nk-sheet__art fit-views" id="fit-views">' + fitViews(r) + '</div><figcaption class="nk-label">' + esc(f.views) + ' · ' + fitDims(BED) + ' mm</figcaption></figure></div></section>';
   }
@@ -2782,6 +2782,130 @@
     location.hash = 'order';
   }
 
+  // ---------- Scale NK-M / "Merilo" (#services?tool=scale, the last tool on #services; 2026-12-14) ----------
+  // For an object that is bigger than the printer (a machine, a building, a vehicle) or too small to hold: the visitor enters
+  // its real size in mm / cm / m / in and gets the largest scale at which it prints in one piece in the published X2D build
+  // volume (BED, the fit check's box test), the nearest standard drawing scale, the model size at every standard scale around
+  // it, at a scale of their own ("1:25", "25", "2:1") or for a wanted longest side — drawn on the plate with the fit check's two
+  // views. Hand-offs: the order form (one brief line), the fit check and the plate tool (model size), from the fit check ("Too
+  // big?"), calculation link #services?tool=scale&l=4.2&w=1.8&h=1.5&u=m&s=1-20 (or &t=150 for a longest side). No prices, no
+  // print times, nothing stored or sent. Only facts used: BED and the standard drawing scales (the NK-D sheet uses the same).
+  // To remove: MD_UNITS … mdFitLink(), tlWrap('scale', mdBox()) in views.services, the 'scale' entry in TL_TOOLS and in
+  // SV_TOOLS.print, mdFitLink() in fitChecker(), the 'scale' parts of clFreeUrl() / clFreeRead() / clUrl() / clRead(), the
+  // data-md-* lines in the click handler, the md input listener, md: + tl.scale in both languages in content.js, the
+  // "Scale NK-M" rules at the end of page.css and '#services?tool=scale' in scripts/checks/sweep.cjs.
+  var MD_UNITS = { mm: 1, cm: 10, m: 1000, 'in': 25.4 };
+  var MD_STD = [[50, 1], [20, 1], [10, 1], [5, 1], [2, 1], [1, 1], [1, 2], [1, 5], [1, 10], [1, 20], [1, 50], [1, 100], [1, 200], [1, 500], [1, 1000]]; // largest first
+  state.md = { l: '', w: '', h: '', u: 'mm', own: '', len: '', by: '', std: '' }; // by: '' (largest standard scale that fits) | 'std' | 'own' | 'len'
+  function mdNum(v) { var n = parseFloat(String(v).replace(',', '.')); return n > 0 && n < 1000000 ? Math.round(n * 1000) / 1000 : 0; }
+  function mdOwn(v) { // "1:25", "1/25", "25" (= 1:25), "2:1" → [a, b] or null
+    var m = /^\s*(\d+(?:[.,]\d+)?)\s*(?:[:\/]\s*(\d+(?:[.,]\d+)?))?\s*$/.exec(String(v)); if (!m) return null;
+    var a = mdNum(m[1]), b = m[2] != null ? mdNum(m[2]) : 0;
+    if (m[2] == null) { b = a; a = 1; }
+    return a && b && a / b >= 0.00001 && a / b <= 1000 ? [a, b] : null;
+  }
+  function mdTxt(a, b) { return fitFmt(a) + ':' + fitFmt(b); }
+  function mdK(k, safe) { // a factor as a scale text: 1:16.4, 2.5:1; safe = rounded towards the smaller model (the limit that still fits)
+    var r = function (n, down) { var p = n >= 100 ? 1 : 10, v = n * p; v = safe ? (down ? Math.floor(v + 1e-9) : Math.ceil(v - 1e-9)) : Math.round(v); return v / p; };
+    return k >= 1 ? mdTxt(r(k, true), 1) : mdTxt(1, r(1 / k, false));
+  }
+  function mdAt(real, k) { // the model at factor k: size in mm (0.1), box test against the build volume in the best orientation
+    var d = real.map(function (v) { return Math.round(v * k * 10) / 10; }), up = function (x, y) { return x - y; }, a = d.slice().sort(up), b = BED.slice().sort(up), over = 0;
+    for (var j = 0; j < 3; j++) over = Math.max(over, a[j] - b[j]);
+    var fr = a[2] < 100000 && a[0] > 0 ? fitCalc({ l: d[0], w: d[1], h: d[2] }) : null;
+    return { k: k, d: d, fits: over <= 0, over: Math.round(over * 10) / 10, small: a[0] < 0.1, o: fr ? fr.o : d };
+  }
+  function mdCalc() { // null until the three real sizes are in; { raw, real, kmax, bi, rows, pick, bad }
+    var s = state.md, u = MD_UNITS[s.u] || 1, raw = [mdNum(s.l), mdNum(s.w), mdNum(s.h)];
+    if (!raw[0] || !raw[1] || !raw[2]) return null;
+    var real = raw.map(function (v) { return v * u; }), up = function (x, y) { return x - y; }, a = real.slice().sort(up), b = BED.slice().sort(up);
+    var out = { raw: raw, real: real, kmax: Math.min(b[0] / a[0], b[1] / a[1], b[2] / a[2]), bi: -1, rows: [], pick: null, bad: false }, i;
+    for (i = 0; i < MD_STD.length; i++) { var r = mdAt(real, MD_STD[i][0] / MD_STD[i][1]); if (r.fits && !r.small) { out.bi = i; break; } }
+    var from = out.bi < 0 ? MD_STD.length - 3 : Math.max(0, Math.min(out.bi - 2, MD_STD.length - 5));
+    for (i = from; i < Math.min(MD_STD.length, from + 5); i++) out.rows.push({ key: MD_STD[i][0] + '-' + MD_STD[i][1], txt: mdTxt(MD_STD[i][0], MD_STD[i][1]), best: i === out.bi, r: mdAt(real, MD_STD[i][0] / MD_STD[i][1]) });
+    var own = s.by === 'own' ? mdOwn(s.own) : null, len = s.by === 'len' ? mdNum(s.len) : 0, std = s.by === 'std' ? MD_STD.filter(function (v) { return v[0] + '-' + v[1] === s.std; })[0] : null;
+    if (s.by === 'own' && !own) out.bad = true;
+    if (own) out.pick = { txt: mdTxt(own[0], own[1]), r: mdAt(real, own[0] / own[1]) };
+    else if (len) { var kl = len / a[2]; if (kl >= 0.00001 && kl <= 1000) out.pick = { txt: mdK(kl), r: mdAt(real, kl) }; }
+    else if (std) out.pick = { txt: mdTxt(std[0], std[1]), key: s.std, r: mdAt(real, std[0] / std[1]) };
+    if (!out.pick) out.pick = out.bi >= 0 ? { txt: mdTxt(MD_STD[out.bi][0], MD_STD[out.bi][1]), key: MD_STD[out.bi][0] + '-' + MD_STD[out.bi][1], r: mdAt(real, MD_STD[out.bi][0] / MD_STD[out.bi][1]) } : { txt: mdK(out.kmax, true), r: mdAt(real, out.kmax * 0.999) };
+    return out;
+  }
+  function mdOut(c) {
+    var f = t().md, x = t().fit;
+    if (!c) return '<p class="hint">' + esc(f.empty) + '</p>';
+    var p = c.pick, ok = p.r.fits && !p.r.small, h = '';
+    if (c.bad) h += '<p class="pb-warn"><span class="nk-tag nk-tag--rev">' + esc(f.badTag) + '</span> ' + esc(f.bad) + '</p>';
+    h += '<p class="pb-sum md-sum"><span class="nk-tag nk-tag--' + (ok ? 'ok' : 'rev') + '">' + esc(p.r.small ? f.smallTag : p.r.fits ? x.ok : x.no) + '</span> <b>' + esc(f.at.replace('{s}', p.txt).replace('{d}', fitDims(p.r.d))) + '</b></p>';
+    if (p.r.small) h += '<p class="md-line">' + esc(f.tooSmall.replace('{s}', p.txt)) + '</p>';
+    else if (!p.r.fits) h += '<p class="md-line">' + esc(f.tooBig.replace('{d}', fitFmt(p.r.over))) + '</p>';
+    h += '<p class="md-line">' + esc((c.bi >= 0 ? f.limit : f.limitOnly).replace('{k}', mdK(c.kmax, true)).replace('{s}', c.bi >= 0 ? mdTxt(MD_STD[c.bi][0], MD_STD[c.bi][1]) : '')) + '</p>';
+    h += '<div class="pb-lays md-lays" role="group" aria-label="' + esc(f.scales) + '">' + c.rows.map(function (r) {
+      return '<button type="button" class="pb-lay md-lay" data-md-std="' + r.key + '" aria-pressed="' + (p.key === r.key) + '"><span class="nk-label">' + esc(r.txt) + ' · ' + esc(r.best ? f.best : r.r.small ? f.smallS : r.r.fits ? f.fitsS : f.noS) + '</span><b>' + esc(fitDims(r.r.d)) + ' mm</b></button>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function mdText(c) { // the result as one plain line (copy + brief)
+    var f = t().md, p = c.pick;
+    return f.brief + ': ' + f.briefLine.replace('{real}', fitDims(c.raw)).replace('{u}', state.md.u).replace('{s}', p.txt).replace('{d}', fitDims(p.r.d)) + ' (' + (p.r.fits ? f.briefFits : f.briefNo.replace('{d}', fitFmt(p.r.over))) + ').';
+  }
+  function mdFig(c) { return fitViews(c && !c.pick.r.small && Math.max.apply(null, c.pick.r.d) < 100000 ? { o: c.pick.r.o } : null); }
+  function mdCap(c) { return t().md.views + (c ? ' · ' + c.pick.txt : '') + ' · ' + fitDims(BED) + ' mm'; }
+  function mdBox() {
+    var f = t().md, x = t().fit, s = state.md, c = mdCalc(), ok = !!(c && !c.pick.r.small);
+    var num = function (k, label) { return '<div class="nk-field"><label class="nk-field__label" for="md-' + k + '">' + esc(label) + '</label><input class="nk-input" id="md-' + k + '" data-md-f="' + k + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(s[k]) + '"></div>'; };
+    return '<section class="block md">' + head(f.label, f.title, f.lead) + '<div class="fit-grid"><div class="fit-form">' +
+      '<div class="fit-inputs md-inputs">' + num('l', x.l) + num('w', x.w) + num('h', x.h) +
+      '<div class="nk-field"><label class="nk-field__label" for="md-u">' + esc(f.unit) + '</label><select class="nk-input" id="md-u" data-md-f="u">' + Object.keys(MD_UNITS).map(function (k) { return '<option value="' + k + '"' + (s.u === k ? ' selected' : '') + '>' + esc(k === 'in' ? f.inch : k) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="pb-pair"><div class="nk-field"><label class="nk-field__label" for="md-own">' + esc(f.own) + '</label><input class="nk-input" id="md-own" data-md-f="own" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16" placeholder="1:25" value="' + esc(s.own) + '"></div>' + num('len', f.len) + '</div>' +
+      '<div class="fit-out md-out" id="md-out" role="status" aria-live="polite">' + mdOut(c) + '</div>' +
+      '<div class="cta-row"><button type="button" class="nk-btn nk-btn--primary" data-md-go' + (ok ? '' : ' disabled') + '>' + esc(f.go) + '<span class="nk-btn__arrow" aria-hidden="true">→</span></button><button type="button" class="nk-btn" data-md-copy' + (ok ? '' : ' disabled') + '>' + esc(f.copy) + '</button><span class="copy-msg" id="md-msg" role="status"></span></div>' +
+      '<p class="pl-open md-open"><a href="#services?tool=fit" data-md-fit>' + esc(f.toFit) + ' →</a><span aria-hidden="true"> · </span><a href="#services?tool=plate" data-md-pb>' + esc(t().pb.link) + ' →</a></p>' +
+      '<p class="fit-note">' + esc(f.note) + '</p></div>' +
+      '<figure class="fit-fig"><div class="nk-sheet__art fit-views" id="md-fig">' + mdFig(c) + '</div><figcaption class="nk-label" id="md-cap">' + esc(mdCap(c)) + '</figcaption></figure></div></section>';
+  }
+  function mdUpdate() {
+    var c = mdCalc(), o = document.getElementById('md-out'), fg = document.getElementById('md-fig'), cp = document.getElementById('md-cap'), ok = !!(c && !c.pick.r.small);
+    if (o) o.innerHTML = mdOut(c);
+    if (fg) fg.innerHTML = mdFig(c);
+    if (cp) cp.textContent = mdCap(c);
+    ['data-md-go', 'data-md-copy'].forEach(function (a) { var b = document.querySelector('[' + a + ']'); if (b) b.disabled = !ok; });
+    var m = document.getElementById('md-msg'); if (m) m.textContent = '';
+  }
+  function mdInput(k, v) { // a typed scale and a typed longest side replace each other and the picked standard scale
+    var s = state.md; s[k] = v;
+    if (k === 'own' || k === 'len') {
+      var other = k === 'own' ? 'len' : 'own', el = document.getElementById('md-' + other);
+      s.by = String(v).trim() ? k : ''; s.std = '';
+      if (s.by) { s[other] = ''; if (el) el.value = ''; }
+    }
+    mdUpdate();
+  }
+  function mdPick(key) { // a standard scale button; the pressed one again → back to the largest that fits
+    var s = state.md, c = mdCalc(), same = s.by === 'std' && s.std === key;
+    s.by = same ? '' : 'std'; s.std = same ? '' : key; s.own = ''; s.len = '';
+    ['own', 'len'].forEach(function (k) { var el = document.getElementById('md-' + k); if (el) el.value = ''; });
+    mdUpdate(); if (!c) return;
+    var b = document.querySelector('[data-md-std="' + key + '"]'); if (b) b.focus();
+  }
+  function mdCopy() {
+    var c = mdCalc(), msg = document.getElementById('md-msg'), f = t().md; if (!c || c.pick.r.small || !msg) return;
+    var fail = function () { msg.textContent = f.copyFail; };
+    try { navigator.clipboard.writeText(mdText(c)).then(function () { msg.textContent = f.copied; }, fail); } catch (e) { fail(); }
+  }
+  function mdToOrder() {
+    var c = mdCalc(), o = state.order, f = t().md; if (!c || c.pick.r.small) return;
+    if (o.services.indexOf('print') < 0) o.services.push('print');
+    var line = mdText(c);
+    if (o.what.indexOf(f.brief + ':') < 0) o.what = o.what ? o.what + '\n' + line : line;
+    else o.what = o.what.split('\n').map(function (l) { return l.indexOf(f.brief + ':') === 0 ? line : l; }).join('\n');
+    state.step = 0; state.errors = {}; state.send = 'idle';
+    location.hash = 'order';
+  }
+  function mdModel() { var c = mdCalc(); return c && !c.pick.r.small && Math.max.apply(null, c.pick.r.d) < 100000 ? c.pick.r.o : null; } // the model size [X, Y, Z] mm for the fit check / plate tool
+  function mdFromFit() { var d = [fitNum(state.fit.l), fitNum(state.fit.w), fitNum(state.fit.h)]; if (d[0] && d[1] && d[2]) state.md = { l: String(d[0]), w: String(d[1]), h: String(d[2]), u: 'mm', own: '', len: '', by: '', std: '' }; }
+  function mdFitLink() { return '<p class="pl-open md-open"><a href="#services?tool=scale" data-md-from>' + esc(t().md.fromFit) + ' →</a></p>'; }
+
 
   // ---------- Pricing package (2026-11-02): price list (T-07), quote estimate (T-08) and the promotion banner ----------
   // Every number comes from src/data/settings.json (inlined as window.NK_SETTINGS, edited in /admin/ › Settings). With no
@@ -3289,7 +3413,7 @@
     var a = [], s, m, add = function (n, v) { if (v !== '' && v != null) a.push(n + '=' + encodeURIComponent(v)); };
     var part = function () { m = pcMat(s.mat); add('m', m ? m.key : ''); add('g', clNum(s.g)); add('h', clNum(s.h)); };
     if (k === 'schedule') return scUrl(); // Schedule NK-T (2026-11-18)
-    if (k === 'fit' || k === 'plate' || k === 'material') return clFreeUrl(k); // Calculation links, part 2 (2026-11-18)
+    if (k === 'fit' || k === 'plate' || k === 'material' || k === 'scale') return clFreeUrl(k); // Calculation links, part 2 (2026-11-18)
     if (!PRICE) return '';
     if (k === 'quote') {
       s = state.qc; BG_HR.forEach(function (h) { if (s[h]) add(h, clNum(s[h + 'H'])); });
@@ -3319,6 +3443,11 @@
     } else if (k === 'material') {
       var nd = MP_NEEDS.map(function (v, i) { return state.mp.needs[v] ? String(i + 1) : ''; }).join(''); if (!nd) return '';
       add('n', nd); var ch = state.mp.pick && mpChosen(); if (ch && ch.id === state.mp.pick) add('p', ch.id);
+    } else if (k === 'scale') { // Scale NK-M (2026-12-14): real size, unit, then the picked / typed scale (s=1-20) or the longest side (t=150)
+      s = state.md; var mc = mdCalc(); if (!mc) return '';
+      add('l', mc.raw[0]); add('w', mc.raw[1]); add('h', mc.raw[2]); if (s.u !== 'mm') add('u', s.u);
+      var mo = s.by === 'own' ? mdOwn(s.own) : null;
+      if (mo) add('s', mo[0] + '-' + mo[1]); else if (s.by === 'std' && mc.pick.key) add('s', mc.pick.key); else if (s.by === 'len' && mdNum(s.len)) add('t', mdNum(s.len));
     }
     return a.length ? tlUrl(k) + '&' + a.join('&') : '';
   }
@@ -3330,11 +3459,17 @@
     else if (k === 'material' && /^[1-9]{1,9}$/.test(o.n || '')) {
       var nd = {}; MP_NEEDS.forEach(function (v, i) { if (o.n.indexOf(String(i + 1)) >= 0) nd[v] = true; });
       state.mp = { needs: nd, pick: MP_MATS.some(function (v) { return v.id === o.p; }) ? o.p : '' };
+    } else if (k === 'scale' && mdNum(o.l) && mdNum(o.w) && mdNum(o.h)) { // Scale NK-M (2026-12-14): only numbers, a known unit and a readable scale are taken
+      var ms = { l: String(mdNum(o.l)), w: String(mdNum(o.w)), h: String(mdNum(o.h)), u: MD_UNITS.hasOwnProperty(o.u) ? o.u : 'mm', own: '', len: '', by: '', std: '' };
+      var sc = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(o.s || ''), so = sc && mdOwn(sc[1] + ':' + sc[2]);
+      if (so) { if (MD_STD.some(function (v) { return v[0] === so[0] && v[1] === so[1]; })) { ms.by = 'std'; ms.std = so[0] + '-' + so[1]; } else { ms.by = 'own'; ms.own = so[0] + ':' + so[1]; } }
+      else if (mdNum(o.t)) { ms.by = 'len'; ms.len = String(mdNum(o.t)); }
+      state.md = ms;
     }
   }
   function clRead(k, qs) { // fills the tool the address names from its numbers; an address without numbers changes nothing
     if (k === 'schedule') { scRead(qs); return; } // Schedule NK-T (2026-11-18)
-    if (k === 'fit' || k === 'plate' || k === 'material') { clFreeRead(k, qs); return; } // Calculation links, part 2 (2026-11-18)
+    if (k === 'fit' || k === 'plate' || k === 'material' || k === 'scale') { clFreeRead(k, qs); return; } // Calculation links, part 2 (2026-11-18)
     if (!PRICE || !/^(quote|series|budget|matprice)$/.test(k)) return;
     var o = {}; qs.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { try { o[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)).slice(0, 12); } catch (e) {} } });
     var n = function (key) { return clNum(o[key]); }, mat = function () { var m = pcMats().filter(function (v) { return v.key === o.m; })[0]; return m ? m.key : ''; }, s;
@@ -4105,7 +4240,7 @@
   // Added 2026-10-29 (#services tools package). Only links and scrolling; the tools themselves are unchanged.
   // To remove: TL_TOOLS … tlGo(), the tlIndex() / tlWrap() calls in views.services, tlHome() in views.home, the state.tool
   // line in page(), the tlGo line in render(), tl: in both languages in content.js and the "Tools index" rules in page.css.
-  var TL_TOOLS = [['plan', 'pl', 'plan'], ['fit', 'fit', 'fit'], ['file', 'fc', 'file-check'], ['material', 'mp', 'material'], ['prep', 'prep', 'prep'], ['plate', 'pb', 'plate']].concat(pcOn() ? (PRICE_LIST ? [['prices', 'pc', 'prices']] : []).concat([['quote', 'qc', 'quote']]) : []).concat([['parts', 'bm', 'parts']]).concat(srOn() ? [['series', 'sr', 'series']] : []).concat(bgOn() ? [['budget', 'bg', 'budget']] : []).concat(mxOn() ? [['matprice', 'mx', 'matprice']] : []).concat(scOn() ? [['schedule', 'sc', 'schedule']] : []); // 'schedule': Schedule NK-T (2026-11-18), only with a published turnaround // // 'matprice': Material price NK-V (2026-11-17, second run), only with two or more priced materials // 'budget': Budget NK-B (2026-11-17), only with a price list // // 'series': Series price NK-R (2026-11-15), only with print prices // 'parts': the parts list NK-L (2026-11-05) // [link name, content key, section id]; the two pricing tools only with a price list in settings.json
+  var TL_TOOLS = [['plan', 'pl', 'plan'], ['fit', 'fit', 'fit'], ['file', 'fc', 'file-check'], ['material', 'mp', 'material'], ['prep', 'prep', 'prep'], ['plate', 'pb', 'plate']].concat(pcOn() ? (PRICE_LIST ? [['prices', 'pc', 'prices']] : []).concat([['quote', 'qc', 'quote']]) : []).concat([['parts', 'bm', 'parts']]).concat(srOn() ? [['series', 'sr', 'series']] : []).concat(bgOn() ? [['budget', 'bg', 'budget']] : []).concat(mxOn() ? [['matprice', 'mx', 'matprice']] : []).concat(scOn() ? [['schedule', 'sc', 'schedule']] : []).concat([['scale', 'md', 'scale']]); // 'scale': Scale NK-M (2026-12-14) // 'schedule': Schedule NK-T (2026-11-18), only with a published turnaround // // 'matprice': Material price NK-V (2026-11-17, second run), only with two or more priced materials // 'budget': Budget NK-B (2026-11-17), only with a price list // // 'series': Series price NK-R (2026-11-15), only with print prices // 'parts': the parts list NK-L (2026-11-05) // [link name, content key, section id]; the two pricing tools only with a price list in settings.json
   function tlHash(k) { return '#services?tool=' + k; }
   function tlNo(i) { return 'T-' + String(i).padStart(2, '0'); } // T-01 … T-13 (two digits from the tenth tool on)
   function tlIndex() {
@@ -4667,6 +4802,9 @@
     if (th && location.hash === th[0]) { ev.preventDefault(); tlGo(th[1]); return; }
     if (el.hasAttribute('data-fit-go')) { fitToOrder(); return; }
     if (el.hasAttribute('data-pb-go')) { pbToOrder(); return; }
+    if (el.hasAttribute('data-md-go')) { mdToOrder(); return; } // Scale NK-M (2026-12-14)
+    if (el.hasAttribute('data-md-copy')) { mdCopy(); return; }
+    if (el.dataset.mdStd) { mdPick(el.dataset.mdStd); return; }
     if (el.hasAttribute('data-rv-go')) { rvGo(el.getAttribute('data-rv-go')); return; } // Review package (2026-11-05)
     // Parts list NK-L (2026-11-05)
     if (el.hasAttribute('data-bm-add')) { var bi = bmAdd({}); bmRefresh(bi >= 0 ? '#bm-row-' + bi + ' [data-bm-f="name"]' : '[data-bm-add]'); return; }
@@ -4712,6 +4850,9 @@
     if (el.hasAttribute('data-pb-copy')) { pbCopy(); return; }
     if (el.dataset.pbLay) { pbLay(el.dataset.pbLay); return; }
     if (el.hasAttribute('data-pb-fit')) { var pbr = fitCalc(); pbSet(pbr ? pbr.o : [fitNum(state.fit.l), fitNum(state.fit.w), fitNum(state.fit.h)]); } // the link itself opens the tool
+    if (el.hasAttribute('data-md-fit')) { var mdf = mdModel(); if (mdf) state.fit = { l: String(mdf[0]), w: String(mdf[1]), h: String(mdf[2]) }; } // Scale NK-M (2026-12-14): the link itself opens the tool
+    if (el.hasAttribute('data-md-pb')) { var mdp = mdModel(); if (mdp) pbSet(mdp); }
+    if (el.hasAttribute('data-md-from')) { mdFromFit(); }
     if (el.hasAttribute('data-pb-st')) { var pbs = stSrc(); if (pbs) pbSet(stDims(pbs), Math.round(+state.st.qty) || 0); }
     if (el.hasAttribute('data-fc-go')) { fcToOrder(); return; }
     if (el.hasAttribute('data-fc-fit')) { fcToFit(); return; }
@@ -4842,6 +4983,7 @@
     if (a.length) state.errors = {};
     drSave();
   });
+  app.addEventListener('input', function (ev) { var mdf = ev.target.dataset && ev.target.dataset.mdF; if (mdf) mdInput(mdf, ev.target.value); }); // Scale NK-M (2026-12-14)
   app.addEventListener('input', function (ev) { var pbf = ev.target.dataset && ev.target.dataset.pbF; if (pbf) { state.pb[pbf] = ev.target.value; pbUpdate(); } }); // Batch on the plate (2026-10-30)
   app.addEventListener('input', function (ev) { var bk = ev.target.dataset && ev.target.dataset.bmF; if (bk && ev.target.tagName !== 'SELECT') { bmSet(+ev.target.dataset.bmI, bk, ev.target.value); return; } if (ev.target.hasAttribute && ev.target.hasAttribute('data-bm-gap')) { state.bm.gap = ev.target.value; state.bm.msg = ''; bmSave(); bmUpdate(); } }); // Parts list NK-L (2026-11-05)
   app.addEventListener('input', function (ev) { var k = ev.target.dataset && ev.target.dataset.giftF; if (k) { state.gift[k] = ev.target.value; if (state.gift.send === 'error') state.gift.send = 'idle'; giftRefresh(); } }); // Gift cards (2026-11-02)
@@ -4962,7 +5104,7 @@
   // line in the click handler, the ra('#s-…') links in service() / skFoot() / sdRows() / fxIndex() (back to '#services'),
   // sv: in content.js, the "Service sheets" block at the end of page.css, src/pages/services/[id].astro (+ /sl/), the
   // `service` parts of Site.astro, serviceCard in src/og/card.ts and the service paths in astro.config.mjs.
-  var SV_TOOLS = { cad: ['plan', 'quote', 'budget', 'schedule'], print: ['fit', 'file', 'material', 'prep', 'plate', 'parts', 'series', 'matprice', 'quote', 'schedule'], iot: ['plan', 'quote', 'budget', 'schedule'], build: ['plan', 'quote', 'budget', 'schedule'] };
+  var SV_TOOLS = { cad: ['plan', 'quote', 'budget', 'schedule'], print: ['fit', 'file', 'material', 'prep', 'plate', 'scale', 'parts', 'series', 'matprice', 'quote', 'schedule'], iot: ['plan', 'quote', 'budget', 'schedule'], build: ['plan', 'quote', 'budget', 'schedule'] };
   function svById(id) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === id) return SERVICES[i]; return null; }
   function svMap(s) { var out = { cats: [], grp: -1 }; SK_MAP.forEach(function (m, i) { if (m.svc === s.key) { out.cats = m.cats || []; out.grp = i; } }); return out; }
   function svWork(s) { // the project sheets behind a service — only what the sheets themselves say
