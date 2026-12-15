@@ -26,6 +26,65 @@ bugs fixed, the one improvement, ideas for next time.
   (dimension lines, ranges), list "+" markers are `--ink-muted`; card hover is a border-colour step, never a lift or shadow;
   one easing curve `--ease`; mono uppercase labels stay (title-block convention, Nace's choice) at .06em tracking.
 
+## 2026-12-15 (daily run)
+
+**Checked** (on top of 8354910): build (86 pages); `sweep.cjs` on the local preview — home, #services, #work, two project sheets, #news,
+a post, #skills, #about, #contact, #order, service sheets, #profile, #mine, #studio, #gift, #glossary, #story, #explain, the tools, the
+landing pages, /admin/ sign-in, 404 — 1280 + 390 px, light + dark, `/` + `/sl/`: no JS errors, no failed requests (Google Fonts blocked
+in the cloud, as always), no horizontal scroll, no broken images, no "undefined", right language, one h1 (404: two by design).
+`a11y.cjs`: 0 findings. `seo.cjs`: 0 problems (now with the feeds). `no-rates.cjs`: 356 checks pass. Order form walked through all 4
+steps (EN 1280 light, SL 390 dark), nothing sent. The live site is not reachable from the cloud session (network allowlist), so the
+live check went through the laptop: last Actions run (8354910, 2026-12-14) success, live home 200, laptop clone clean and level.
+
+**Fixed — quotes and jobs were dropped silently at the storage limit (admin):** the Quote tab keeps 30 saved quotes and the Jobs
+tab 60 jobs in the browser. Saving the 31st quote removed the oldest one without a word; the 61st job removed the oldest job
+**even when it was still open**. Now (a) the save message names the quote that fell off and points to the Backup tab, (b) a new job
+over the limit removes a delivered / declined job first (the oldest one only if none is closed) and a line on the board names it.
+Nothing was lost so far unless Nace already had more than 30 quotes / 60 jobs. `qtAct()` save, `jbNew()`, `JB.drop` in `jbView()`.
+
+**Improvement — "news feed" package (SEO / discovery; how feed readers and search engines read the news):**
+- **The feed points at real pages:** its home link was the old in-app address (`/#en-news`, `/sl/#news`); now `/news/` and
+  `/sl/news/` — the pages with their own title, description and link preview.
+- **Languages are named and paired:** every link carries `hreflang`; each feed links to the other-language feed, each entry to the
+  post page in both languages (a reader or crawler finds the Slovenian post from the English entry and back).
+- **The page's own language first:** Slovenian pages now list the Slovenian feed before the English one (a feed reader that takes
+  the first `<link rel="alternate" type="application/atom+xml">` got English on `/sl/…`).
+- **`seo.cjs` checks the feeds:** one well-formed `<feed>`, self link, home link = a built page, link to the other feed, one entry
+  per built post page, unique ids, entry links (both languages) = built pages, no date in the future, feed `<updated>` = its newest
+  entry, and the feed order in every page head. Both feeds also parse as XML.
+*To remove:* in `src/site/feed.ts` put `base` / `home` back and drop the `hreflang` attributes and the two extra links (see
+`git show`); in `Site.astro` the two feed links in fixed order; the "News feed package" lines in `seo.cjs`.
+
+**Innovation — Backup tab in the admin (`/admin/` › Backup; `BK_KEY` … `bkOverview()` in `admin.js`, "Backup tab" block at the end of
+`admin.css`):** the quotes (NK-O) and jobs (NK-J) are the only things the dashboard keeps that are not in the repository — they live
+in one browser's storage. Cleared browser data, another browser or another computer, and they are gone or out of reach.
+- **In this browser:** saved quotes n / 30, jobs n / 60, open jobs; a red line when a list is full or has ≤ 5 places left.
+- **Save a backup:** "Download the backup file" → `nk-admin-backup-YYYY-MM-DD.json` (quotes + jobs, readable JSON). The date and a
+  fingerprint of the data are remembered, so the status is a fact, not a timer: *never saved* / *changed since the backup of …* /
+  *everything is in the backup of …*. A "!" on the tab and a "Backup" box on the Overview show the same.
+- **Restore from a file:** pick the file → a table of every quote and job in it against this browser (**new / same / differs**,
+  plus how many entries only this browser has) → **Add what is missing** (changes nothing that is here), **Add + take the file's
+  version** (also overwrites the differing ones) or **Replace everything…** (asks first, says how many local entries would go).
+  **Undo the restore** brings back the state before (until the dashboard is left). The 30 / 60 limits are respected; what did not
+  fit is counted and stays in the file.
+- **Safe by construction:** the file is data only — 2 MB limit, must be JSON of this kind and version, known fields only, statuses /
+  services / steps limited to the known ones, strings capped, `__proto__` / `constructor` keys dropped, duplicates and unreadable
+  entries skipped (counted), everything escaped on screen. Nothing is sent anywhere; the GitHub token is never in a backup.
+  Projects, news and settings are not in it (they are in the repository with their history) — the tab says so.
+- Tested in Playwright with a mocked GitHub API (114 checks: 1280 light, 390 dark touch): empty state, flag, download (file name,
+  content, no token), saved / changed status, own file (same / only here), a crafted file (new, differing, hostile HTML, prototype
+  key, junk entries, duplicate, unknown status / service / step), add, undo, take, replace by keyboard (Keep / Replace), six bad
+  files (not JSON, other JSON, newer version, damaged, over 2 MB, array), limits (70 jobs + 40 quotes → 30 / 60, "21 did not fit"),
+  the two limit fixes, End key on the tab list, focus after every action, no horizontal scroll, no JS / CSP errors.
+- Limits (next steps): the admin is English only (as all of it); no automatic reminder by date; the public visitor data (My corner,
+  shortlist, order draft) is not part of it; one file = whole backup (no picking single entries).
+*To remove:* see the comment above `const BK_KEY` in `admin.js` (it lists every touched place).
+
+**Ideas for next time** (added to the list below)
+- Admin: Backup — pick single entries to restore; "Open this quote / job" from the comparison table; a text diff of a differing entry.
+- Public: My corner — "Save my corner to a file / read it back" (shortlist, saved calculations, redline notes) with the same reader.
+- Admin: Quotes / Jobs — raise or remove the 30 / 60 limits once a backup exists (Nace's call), and an "Archive" of delivered jobs.
+
 ## 2026-12-14 (daily run)
 
 **Checked** (on top of 9d1981c): build (86 pages); `sweep.cjs` on the local preview (now also `#services?tool=scale`) — home, #services,
@@ -3262,6 +3321,11 @@ Built: 2026-10-04 fit check (X2D build volume) on #services; 2026-10-04 search a
   improvement — EN / SL / x-default pairs in every sitemap entry, `<lastmod>` only from real dates, checked by `seo.cjs`.)
 - Public: Scale — "in sections" count with the cuts drawn; real size from a 3D file; "Save in My corner".
 - Admin: Overview "Sitemap" row; `dateModified` for edited news posts (needs an "updated" date in the admin).
+- (Built 2026-12-15: Backup tab in the admin — quotes + jobs of the browser in one file, status "changed since the last backup", restore
+  with new / same / differs comparison, add / take / replace, Undo; "news feed" package as the improvement — real page links, hreflang,
+  language pairs, own-language feed first, feed checks in `seo.cjs`; fix: no silent drop at the 30-quote / 60-job limit.)
+- Admin: Backup — single-entry restore, open from the table, diff of a differing entry. Public: My corner to a file and back.
+- Admin: raise the 30 / 60 limits (Nace's call); "Archive" of delivered jobs.
 
 ## 2026-10-03 (second run)
 

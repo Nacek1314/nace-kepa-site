@@ -451,3 +451,23 @@ div.pv-fb { display: grid; gap: var(--space-4); }
   .jc-agenda { display: block; }
 }
 @media print { .jc { display: none; } }
+
+/* ---------- Backup tab (2026-12-15) — remove with the Backup block in admin.js ---------- */
+.bk-line { margin: 0 0 var(--space-3); font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
+.bk-line .nk-tag { margin-right: var(--space-2); }
+.bk-warn { color: var(--redline); }
+.bk .ov-stats + .ad-small, .bk .ov-stats + .bk-warn { margin-top: var(--space-4); }
+.bk-pick { display: grid; gap: var(--space-2); margin: var(--space-3) 0; max-width: 420px; }
+.bk-pick input[type="file"] { font: 13px/20px var(--font-mono); padding: var(--space-2); }
+.bk-found { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line-strong); }
+.bk-found:focus { outline: none; }
+.bk-found:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.bk-table { margin: var(--space-3) 0 var(--space-4); }
+.bk-table td:last-child, .bk-table th:last-child { white-space: nowrap; }
+.bk-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-3); }
+.bk-actions .qt-confirm { flex-wrap: wrap; }
+.bk-msg { display: block; min-height: 22px; margin: 0; }
+.bk-msg.is-err { color: var(--redline); }
+.ad-tabs abbr { text-decoration: none; }
+@media (max-width: 720px) { .bk-table td:last-child { white-space: normal; } }
+@media print { .bk { display: none; } }

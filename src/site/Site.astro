@@ -367,8 +367,10 @@ const ogAlt = item ? tl(item.title) + ' — nacekepa.work' : sec || svc ? title 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    {/* News feed package (2026-12-15): the feed of the page's own language comes first — a feed reader that takes the first one gets the language the visitor is reading. */}
+    {SL && <link rel="alternate" type="application/atom+xml" title="Nace Kepa · Novice (SL)" href="/news-sl.xml" hreflang="sl" />}
     <link rel="alternate" type="application/atom+xml" title="Nace Kepa · News (EN)" href="/news.xml" hreflang="en" />
-    <link rel="alternate" type="application/atom+xml" title="Nace Kepa · Novice (SL)" href="/news-sl.xml" hreflang="sl" />
+    {!SL && <link rel="alternate" type="application/atom+xml" title="Nace Kepa · Novice (SL)" href="/news-sl.xml" hreflang="sl" />}
     <meta name="theme-color" content="#eef0ec" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#131517" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />

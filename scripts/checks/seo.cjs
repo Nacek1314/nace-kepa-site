@@ -53,5 +53,40 @@ for (const f of files) {
   if (seenT[kt]) bad('same title as ' + seenT[kt]); else seenT[kt] = rel;
   if (seenD[kd]) bad('same description as ' + seenD[kd]); else seenD[kd] = rel;
 }
+// News feed package (2026-12-15): the two Atom feeds. Each must be well-formed enough to read (one <feed>, balanced entries),
+// name itself (self link), link to the built news page of its own language and to the other feed, carry one entry per
+// published post with a unique id, a link to the built post page of its language and of the other language, and dates
+// that are not in the future; the feed <updated> is its newest entry. A page lists its own language's feed first.
+for (const [file, fl] of [['news.xml', 'en'], ['news-sl.xml', 'sl']]) {
+  const bad = (m) => problems.push('/' + file + ' :: ' + m), ol = fl === 'sl' ? 'en' : 'sl';
+  let x = ''; try { x = fs.readFileSync(path.join(D, file), 'utf8'); } catch (e) { bad('missing'); continue; }
+  const built = (u) => !!pageAlts[u];
+  const link = (src, type, hl) => un((new RegExp('<link rel="alternate" type="' + type + '" hreflang="' + hl + '" href="([^"]*)"').exec(src) || [])[1] || '');
+  if (!x.startsWith('<?xml') || (x.match(/<feed[ >]/g) || []).length !== 1 || !/<\/feed>\s*$/.test(x)) bad('not one well-formed <feed>');
+  if (!new RegExp('<feed [^>]*xml:lang="' + fl + '"').test(x)) bad('xml:lang is not ' + fl);
+  const head = x.split('<entry>')[0], ents = x.split('<entry>').slice(1);
+  if ((x.match(/<\/entry>/g) || []).length !== ents.length) bad('unbalanced <entry>');
+  if (head.indexOf('<link rel="self" type="application/atom+xml" href="https://nacekepa.work/' + file + '"/>') < 0) bad('no self link');
+  if (!built(link(head, 'text/html', fl))) bad('home link is not a built page: ' + link(head, 'text/html', fl));
+  if (link(head, 'application/atom\\+xml', ol) !== 'https://nacekepa.work/' + (ol === 'sl' ? 'news-sl.xml' : 'news.xml')) bad('no link to the ' + ol + ' feed');
+  const posts = Object.keys(pageAlts).filter((u) => new RegExp('^https://nacekepa\\.work/' + (fl === 'sl' ? 'sl/' : '') + 'news/[^/]+/$').test(u));
+  if (posts.length !== ents.length) bad(ents.length + ' entries, ' + posts.length + ' built post pages');
+  const ids = {}; let newest = '';
+  ents.forEach((e) => {
+    const id = (/<id>([^<]*)<\/id>/.exec(e) || [])[1] || '', up = (/<updated>([^<]*)<\/updated>/.exec(e) || [])[1] || '';
+    if (!id || ids[id]) bad('missing or repeated id: ' + id); ids[id] = 1;
+    if (!/<title>[^<]+<\/title>/.test(e) || !/<summary>[^<]+<\/summary>/.test(e)) bad(id + ': no title or summary');
+    if (!built(link(e, 'text/html', fl))) bad(id + ': link is not a built page: ' + link(e, 'text/html', fl));
+    if (!built(link(e, 'text/html', ol))) bad(id + ': ' + ol + ' link is not a built page');
+    if (!/^\d{4}-\d\d-\d\dT/.test(up) || up.slice(0, 10) > todayIso) bad(id + ': updated ' + up);
+    if (up > newest) newest = up;
+  });
+  if (ents.length && (/<updated>([^<]*)<\/updated>/.exec(head) || [])[1] !== newest) bad('feed <updated> is not its newest entry');
+}
+for (const f of files) { // the page's own language feed first
+  const h = fs.readFileSync(f, 'utf8'), hd = h.slice(0, h.indexOf('</head>')); if (/noindex|http-equiv="refresh"/i.test(hd.slice(0, 4000))) continue;
+  const fd = [...hd.matchAll(/<link rel="alternate" type="application\/atom\+xml"[^>]*href="([^"]*)"/g)].map((m) => m[1]), sl = /<html[^>]*lang="sl"/.test(h);
+  if (fd.length !== 2 || fd[0] !== (sl ? '/news-sl.xml' : '/news.xml')) problems.push('/' + path.relative(D, f).replace(/\\/g, '/') + ' :: feed links ' + fd.join(', '));
+}
 console.log(n + ' pages checked, ' + problems.length + ' problems'); problems.forEach((p) => console.log(p));
 process.exit(problems.length ? 1 : 0);

@@ -205,6 +205,13 @@ Under the board, the **Jobs calendar NK-K** shows the due dates on a month sheet
 moves a job to another day (with Undo), saves the open due dates as an `.ics` file and e-mails the client from the job editor; the
 Overview tab shows a "Jobs" box with the next due dates (`jcBox()` … `jcOverview()` in `src/site/admin.js`).
 
+**Backup:** the *Backup* tab saves the quotes and jobs — the only dashboard data that is not in the repository — as one file
+(`nk-admin-backup-YYYY-MM-DD.json`) and reads such a file back on another computer or after the browser data was cleared: every
+entry is compared with this browser (new / same / differs), then *Add what is missing*, *Add + take the file's version* or
+*Replace everything*, with Undo. The tab and the Overview show whether anything changed since the last backup ("!" on the tab)
+and how full the two lists are (30 quotes, 60 jobs). The token is never part of a backup (`BK_KEY` … `bkOverview()` in
+`src/site/admin.js`).
+
 **Table:** the *Table* tab shows all projects as one spreadsheet (category, year, materials, featured, hidden): edit
 cells directly, tick rows to change them together, or copy the table to Excel and paste it back.
 

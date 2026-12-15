@@ -630,6 +630,7 @@ function ovView() {
     <div class="ad-editor__head"><div><p class="nk-label">Overview · ${P.length} projects · ${N.length} posts</p><h2 class="sub">How the site is doing</h2></div></div>
     <fieldset class="ad-sec" id="ov-content"><legend class="nk-label">Content health</legend>${content}</fieldset>
     <fieldset class="ad-sec" id="ov-jobs"><legend class="nk-label">Jobs</legend>${jcOverview()}</fieldset>
+    <fieldset class="ad-sec" id="ov-backup"><legend class="nk-label">Backup</legend>${bkOverview()}</fieldset>
     <fieldset class="ad-sec" id="ov-features"><legend class="nk-label">What the site shows (from Settings)</legend>${features}</fieldset>
     <fieldset class="ad-sec" id="ov-pages"><legend class="nk-label">Pages & search</legend>${pages}</fieldset>
     <fieldset class="ad-sec" id="ov-qr"><legend class="nk-label">QR codes</legend>${ovQr()}</fieldset>
@@ -772,7 +773,7 @@ function deployPill() {
   return `<a class="nk-tag nk-tag--rev" href="${esc(d.url)}" target="_blank" rel="noopener">Build failed ↗</a>`;
 }
 
-const TAB_NAMES = { overview: 'Overview', projects: 'Projects', news: 'News', todo: 'To do', arrange: 'Arrange', translate: 'EN ⇄ SL', table: 'Table', settings: 'Settings', quote: 'Quote', jobs: 'Jobs' };
+const TAB_NAMES = { overview: 'Overview', projects: 'Projects', news: 'News', todo: 'To do', arrange: 'Arrange', translate: 'EN ⇄ SL', table: 'Table', settings: 'Settings', quote: 'Quote', jobs: 'Jobs', backup: 'Backup' };
 function tabsView() { // one real tab list (2026-11-11): ids keep the focus across re-renders, the selected tab is the only tab stop, ← → Home End move between tabs
   const tab = (id, label, count) => `<button type="button" role="tab" id="ad-tab-${id}" data-tab="${id}" aria-selected="${S.tab === id}" tabindex="${S.tab === id ? 0 : -1}" aria-controls="ad-editor">${label}${count != null ? ` <span>${count}</span>` : ''}</button>`;
   return `<div class="ad-tabs" role="tablist" aria-label="Dashboard tabs">
@@ -786,6 +787,7 @@ function tabsView() { // one real tab list (2026-11-11): ids keep the focus acro
     ${tab('settings', 'Settings')}
     ${tab('quote', 'Quote')}
     ${tab('jobs', 'Jobs', jbOpen().length || null)}
+    ${tab('backup', 'Backup', bkFlag())}
   </div>`;
 }
 function tabKey(e) { // arrow keys on the tab list (admin accessibility package 2026-11-11)
@@ -826,6 +828,7 @@ function listView() {
   if (isSet()) return stListView();
   if (isQt()) return qtListView(); // Quote tab (2026-11-04)
   if (isJb()) return jbListView(); // Jobs tab (2026-11-11)
+  if (isBk()) return bkListView(); // Backup tab (2026-12-15)
   if (isTodo()) return todoListView();
   if (isArr()) return arListView();
   if (isTr()) return trListView();
@@ -1911,6 +1914,7 @@ function editorView() {
   if (isSet()) return stView();
   if (isQt()) return qtView(); // Quote tab (2026-11-04)
   if (isJb()) return jbView(); // Jobs tab (2026-11-11)
+  if (isBk()) return bkView(); // Backup tab (2026-12-15)
   if (isTodo()) return todoView();
   if (isArr()) return arView();
   if (isTr()) return trView();
@@ -2099,6 +2103,7 @@ root.addEventListener('input', (e) => {
 
 root.addEventListener('change', async (e) => {
   const k = e.target.dataset.k, p = cur();
+  if (e.target.dataset.bkFile != null) { bkPick(e.target); return; } // Backup tab (2026-12-15)
   if (e.target.dataset.set != null && e.target.tagName === 'SELECT') { stInput(e.target); return; }
   if (e.target.dataset.ntProj != null) { const f = e.target.dataset.ntProj, v = e.target.value; e.target.value = ''; if (v) ntInsert(f, 'proj', v); return; }
   if (e.target.dataset.arPos != null) { arPos(e.target); return; }
@@ -2162,6 +2167,7 @@ root.addEventListener('click', (e) => {
   if (b.dataset.tab) { S.tab = b.dataset.tab; S.query = ''; S.confirmDelete = false; render(); return; }
   if (b.dataset.jcAct) { jcAct(b); return; } // Jobs calendar (2026-11-20)
   if (b.dataset.jbAct) { jbAct(b); return; } // Jobs tab (2026-11-11)
+  if (b.dataset.bkAct) { bkAct(b); return; } // Backup tab (2026-12-15)
   if (b.dataset.todoF != null) { S.todoF = b.dataset.todoF; render(); return; }
   if (b.dataset.setAct) { stAct(b); return; }
   if (b.dataset.qtAct) { qtAct(b); return; } // Quote tab (2026-11-04)
@@ -2408,7 +2414,7 @@ function qtAct(b) {
   if (act === 'rm') q.lines.splice(i, 1);
   if (act === 'new') { QT.q = qtBlank(); QT.q.no = qtNextNo(QT.q.date); QT.confirm = null; }
   if (act === 'load' && QT.saved[i]) { QT.q = JSON.parse(JSON.stringify(QT.saved[i].q)); QT.confirm = null; }
-  if (act === 'save') { const c = qtCalc(q), rec = { q: JSON.parse(JSON.stringify(q)), total: c.total, at: new Date().toISOString() }; const j = QT.saved.findIndex((s) => s.q.no === q.no); if (j >= 0) QT.saved[j] = rec; else QT.saved.unshift(rec); QT.saved = QT.saved.slice(0, QT_MAX); QT.msg = qtStore() ? (j >= 0 ? 'Updated.' : 'Saved in this browser.') : 'Could not save — storage is blocked in this browser.'; }
+  if (act === 'save') { const c = qtCalc(q), rec = { q: JSON.parse(JSON.stringify(q)), total: c.total, at: new Date().toISOString() }; const j = QT.saved.findIndex((s) => s.q.no === q.no); if (j >= 0) QT.saved[j] = rec; else QT.saved.unshift(rec); const out = QT.saved.slice(QT_MAX).map((s) => s.q.no); /* 2026-12-15: the quote that falls off the end is named, not dropped silently */ QT.saved = QT.saved.slice(0, QT_MAX); QT.msg = qtStore() ? (j >= 0 ? 'Updated.' : 'Saved in this browser.') + (out.length ? ' This browser keeps ' + QT_MAX + ' quotes — the oldest (' + out.join(', ') + ') was dropped. A file from the Backup tab keeps them all.' : '') : 'Could not save — storage is blocked in this browser.'; }
   if (act === 'del') QT.confirm = q.no;
   if (act === 'del-no') QT.confirm = null;
   if (act === 'del-yes') { QT.saved = QT.saved.filter((s) => s.q.no !== q.no); qtStore(); QT.confirm = null; QT.msg = 'Deleted.'; }
@@ -2546,7 +2552,7 @@ const isJb = () => S.tab === 'jobs';
 const JB_STATUS = [['open', 'Enquiry'], ['quoted', 'Quoted'], ['progress', 'In progress'], ['done', 'Delivered'], ['declined', 'Declined']];
 const JB_SVC = [['cad', '3D design & CAD'], ['print', '3D printing & prototyping'], ['iot', 'Embedded systems & IoT'], ['build', 'Full custom build'], ['post', 'Post-processing']]; // = the services on #services
 const JB_STEPS = [['brief', 'Brief', ''], ['cad', 'CAD', 'cad'], ['sim', 'Sim & calc', 'cad'], ['slice', 'Slice & print', 'print'], ['fw', 'Firmware', 'iot'], ['asm', 'Assembly', 'build'], ['post', 'Post-processing', 'post'], ['test', 'Test', 'build'], ['deliver', 'Deliver', '']]; // = the process steps on the home page (+ post-processing); '' = every job
-const JB = { list: null, sel: null, msg: '', confirm: null, brief: '', briefMsg: '', briefOpen: false };
+const JB = { list: null, sel: null, msg: '', confirm: null, brief: '', briefMsg: '', briefOpen: false, drop: '' };
 function jbNormal(j) { return Object.assign({ no: '', client: '', email: '', phone: '', ref: '', code: '', lang: 'sl', status: 'open', due: '', services: [], steps: {}, parts: '', notes: '', quote: '', total: '', created: today(), log: [] }, j); }
 function jbLoad() { if (JB.list) return; try { const a = JSON.parse(localStorage.getItem(JB_KEY) || '[]'); JB.list = Array.isArray(a) ? a.filter((j) => j && j.no).map(jbNormal) : []; } catch { JB.list = []; } }
 function jbStore() { try { localStorage.setItem(JB_KEY, JSON.stringify(JB.list.slice(0, JB_MAX))); return true; } catch { return false; } }
@@ -2579,7 +2585,13 @@ function jbNew(seed) {
   jbLoad();
   const j = jbNormal(Object.assign({ no: jbNextNo(today()), created: today() }, seed || {}));
   j.log = [{ at: today(), s: j.status }];
-  JB.list.unshift(j); JB.list = JB.list.slice(0, JB_MAX); jbStore();
+  JB.list.unshift(j); JB.drop = '';
+  while (JB.list.length > JB_MAX) { // 2026-12-15: over the limit a closed job goes first (never an open one while a closed one exists), and it is named on the board
+    let k = -1; for (let i = JB.list.length - 1; i > 0; i--) if (jbClosed(JB.list[i])) { k = i; break; }
+    if (k < 0) k = JB.list.length - 1;
+    JB.drop += (JB.drop ? ', ' : '') + JB.list[k].no; JB.list.splice(k, 1);
+  }
+  jbStore();
   JB.sel = j.no; JB.msg = ''; JB.confirm = null;
   return j;
 }
@@ -2701,6 +2713,7 @@ function jbView() {
   return `<div class="ad-editor jb">
     <div class="ad-editor__head"><div><p class="nk-label">Jobs · NK-J</p><h2 class="sub">Job board</h2></div><div class="qt-headact"><button type="button" class="nk-btn nk-btn--sm" data-jb-act="new">+ New job</button></div></div>
     <p class="ad-small jb-sum" id="jb-sum">${jbSummary()}</p>
+    ${JB.drop ? `<p class="ad-small bk-warn" role="status">This browser keeps ${JB_MAX} jobs — ${esc(JB.drop)} was dropped to make room. A file from the <button type="button" class="pl-link" data-tab="backup">Backup</button> tab keeps them all.</p>` : ''}
     ${jbBriefBox()}
     ${jbBoard()}
     ${jcBox()}
@@ -2864,6 +2877,201 @@ function jcOverview() { // the "Jobs" box on the Overview tab
   return `<p class="ad-small jb-sum">${jbSummary()}</p>
     ${next.length ? `<ul class="ov-feats jc-next">${next.map((j) => { const d = jbDue(j, true); return `<li class="ov-feat"><span class="nk-tag${d.cls === 'is-late' ? '' : ' nk-tag--ok'}">${d.cls === 'is-late' ? 'late' : 'due'}</span><b>${esc(j.client || 'No client yet')}${j.ref ? ' · ' + esc(j.ref) : ''}</b><span>${esc(j.no)} · ${esc(jbStatusName(j.status))} · <span class="${d.cls}">${esc(d.t)}</span>${d.cls ? ' · ' + esc(qtDate(j.due, 'en')) : ''}</span></li>`; }).join('')}</ul>` : ''}
     <p class="ad-small">Jobs and their calendar are in the <button type="button" class="pl-link" data-tab="jobs">Jobs</button> tab. They stay in this browser.</p>`;
+}
+
+// ---------- Backup tab (2026-12-15): the quotes and jobs of this browser in one file ----------
+// The quotes (Quote tab) and the jobs (Jobs tab) are the only things the dashboard keeps that are NOT in the repository:
+// they live in this browser's storage. Clearing the browser data, another browser or another computer — and they are
+// gone or out of reach. This tab (a) shows what is stored here and how full the two lists are (QT_MAX / JB_MAX),
+// (b) saves everything as one JSON file "nk-admin-backup-YYYY-MM-DD.json" and remembers when (localStorage
+// "nk-admin-backup": date + a fingerprint of the data, so "changed since the last backup" is a fact, not a timer),
+// (c) reads such a file back: every quote and job in it is compared with this browser (new / the same / different),
+// then "Add what is missing", "Add + take the file's version" or "Replace everything" — with one-step Undo.
+// The file is read as data only: plain JSON, size limit, known shape, field lengths capped, prototype keys dropped,
+// and everything is escaped when shown. Nothing is sent anywhere; the GitHub token is never part of a backup.
+// Self-contained: remove BK_KEY … bkOverview(), the 'backup' entries in TAB_NAMES / tabsView(), the isBk() lines in
+// listView() / editorView(), the data-bk lines in the change / click handlers, the "ov-backup" fieldset in ovView(),
+// the two "Backup tab" hints (qtAct() save message, JB.drop note in jbView()) and the .bk-* rules in admin.css.
+const BK_KEY = 'nk-admin-backup', BK_KIND = 'nk-admin-backup', BK_BYTES = 2 * 1024 * 1024;
+const isBk = () => S.tab === 'backup';
+const BK = { msg: '', err: '', file: null, undo: null, confirm: false };
+function bkData() { qtLoad(); jbLoad(); return { quotes: QT.saved, jobs: JB.list }; }
+function bkSig(d) { // fingerprint of the stored data (FNV-1a over its JSON) — tells "changed since the last backup"
+  const t = JSON.stringify([d.quotes, d.jobs]); let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16) + '-' + t.length;
+}
+function bkMeta() { try { const m = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); return m && typeof m.at === 'string' && typeof m.sig === 'string' ? m : null; } catch { return null; } }
+function bkAgo(iso) { const d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); return isNaN(d) ? '' : d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; }
+function bkStatus() { // empty | never | changed | ok
+  const d = bkData(), m = bkMeta(), n = d.quotes.length + d.jobs.length;
+  if (!n && !m) return { k: 'empty', t: 'Nothing to back up yet — no quotes or jobs are stored in this browser.' };
+  if (!m) return { k: 'never', t: `${bkCount(d)} stored in this browser only, and never saved to a file.` };
+  const when = `${m.at.slice(0, 10)} (${bkAgo(m.at)})`;
+  if (m.sig !== bkSig(d)) return { k: 'changed', t: `Quotes or jobs changed since the last backup of ${when}.` };
+  return { k: 'ok', t: `Everything is in the backup of ${when}.` };
+}
+function bkCount(d) { return `${d.quotes.length} quote${d.quotes.length === 1 ? '' : 's'} and ${d.jobs.length} job${d.jobs.length === 1 ? '' : 's'}`; }
+function bkFlag() { const k = bkStatus().k; return k === 'never' || k === 'changed' ? '<abbr title="Not in a backup file yet">!</abbr>' : null; }
+function bkText() { const d = bkData(); return JSON.stringify({ kind: BK_KIND, v: 1, site: 'nacekepa.work', made: new Date().toISOString(), counts: { quotes: d.quotes.length, jobs: d.jobs.length }, quotes: d.quotes, jobs: d.jobs }, null, 1) + '\n'; }
+function bkDownload() {
+  const d = bkData(), name = 'nk-admin-backup-' + today() + '.json';
+  try {
+    const url = URL.createObjectURL(new Blob([bkText()], { type: 'application/json;charset=utf-8' })), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    try { localStorage.setItem(BK_KEY, JSON.stringify({ at: new Date().toISOString(), sig: bkSig(d), quotes: d.quotes.length, jobs: d.jobs.length })); } catch {}
+    BK.msg = `Saved ${name} — ${bkCount(d)}. Keep it somewhere outside this browser (a cloud folder, a USB stick).`; BK.err = '';
+  } catch { BK.err = 'Could not save the file in this browser.'; BK.msg = ''; }
+}
+// --- reading a backup file: data only ---
+function bkClean(v, depth) { // plain JSON values only; long strings cut, prototype keys dropped, depth and list length limited
+  if (v == null || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  if (typeof v === 'string') return v.slice(0, 20000);
+  if (depth > 6 || typeof v !== 'object') return null;
+  if (Array.isArray(v)) return v.slice(0, 500).map((x) => bkClean(x, depth + 1));
+  const o = {};
+  Object.keys(v).slice(0, 80).forEach((k) => { if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') o[k.slice(0, 60)] = bkClean(v[k], depth + 1); });
+  return o;
+}
+const bkNo = (s) => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,39}$/.test(s);
+function bkQuote(x) { // a saved quote as qtAct() 'save' writes it: { q: {...}, total, at }
+  x = bkClean(x, 0);
+  if (!x || typeof x !== 'object' || Array.isArray(x) || !x.q || typeof x.q !== 'object' || Array.isArray(x.q) || !bkNo(x.q.no)) return null;
+  const q = Object.assign(qtBlank(), x.q);
+  ['no', 'date', 'valid', 'lang', 'client', 'email', 'ref', 'promoPct', 'note'].forEach((k) => { q[k] = q[k] == null ? '' : String(q[k]); });
+  q.lang = q.lang === 'en' ? 'en' : 'sl'; q.setup = !!q.setup; q.rush = !!q.rush; q.promo = !!q.promo;
+  q.lines = (Array.isArray(q.lines) ? q.lines : []).filter((l) => l && typeof l === 'object' && !Array.isArray(l) && ['hours', 'print', 'custom'].indexOf(l.t) >= 0)
+    .map((l) => { const o = { t: l.t }; ['svc', 'mat', 'h', 'g', 'qty', 'desc', 'amt'].forEach((k) => { if (l[k] != null) o[k] = String(l[k]); }); if (o.desc == null) o.desc = ''; return o; });
+  return { q, total: typeof x.total === 'number' ? x.total : 0, at: typeof x.at === 'string' ? x.at : '' };
+}
+function bkJob(x) { // a job as jbNormal() shapes it
+  x = bkClean(x, 0);
+  if (!x || typeof x !== 'object' || Array.isArray(x) || !bkNo(x.no)) return null;
+  const j = jbNormal(x);
+  ['no', 'client', 'email', 'phone', 'ref', 'code', 'due', 'parts', 'notes', 'quote', 'total', 'created'].forEach((k) => { j[k] = j[k] == null ? '' : String(j[k]); });
+  j.lang = j.lang === 'en' ? 'en' : 'sl';
+  if (!JB_STATUS.some(([k]) => k === j.status)) j.status = 'open';
+  if (!/^\d{4}-\d\d-\d\d$/.test(j.due)) j.due = '';
+  j.services = (Array.isArray(j.services) ? j.services : []).filter((k) => JB_SVC.some(([id]) => id === k));
+  const st = {}; if (j.steps && typeof j.steps === 'object' && !Array.isArray(j.steps)) JB_STEPS.forEach(([k]) => { if (j.steps[k]) st[k] = j.steps[k] === true ? true : String(j.steps[k]); }); j.steps = st;
+  j.log = (Array.isArray(j.log) ? j.log : []).filter((l) => l && typeof l === 'object').map((l) => ({ at: String(l.at || ''), s: String(l.s || '') }));
+  return j;
+}
+function bkParse(text, name) { // → { name, made, quotes, jobs, skipped } or throws a sentence for Nace
+  let o; try { o = JSON.parse(text); } catch { throw new Error('This file is not a backup — it cannot be read as JSON.'); }
+  if (!o || typeof o !== 'object' || o.kind !== BK_KIND) throw new Error('This file is not a backup made by this dashboard.');
+  if (o.v !== 1) throw new Error('This backup was made by a newer version of the dashboard and cannot be read here.');
+  if (!Array.isArray(o.quotes) || !Array.isArray(o.jobs)) throw new Error('This backup is damaged — the quotes or jobs list is missing.');
+  const seen = {}, uniq = (list, key) => list.filter((x) => { const k = key(x); if (seen[k]) return false; seen[k] = 1; return true; });
+  const quotes = uniq(o.quotes.map(bkQuote).filter(Boolean), (x) => 'q' + x.q.no), jobs = uniq(o.jobs.map(bkJob).filter(Boolean), (x) => 'j' + x.no);
+  return { name: String(name || 'backup').slice(0, 80), made: typeof o.made === 'string' && !isNaN(new Date(o.made)) ? o.made : '', quotes, jobs, skipped: o.quotes.length + o.jobs.length - quotes.length - jobs.length };
+}
+function bkPick(input) {
+  const f = input.files && input.files[0]; BK.file = null; BK.msg = ''; BK.err = ''; BK.confirm = false;
+  const show = () => { render(); document.getElementById(BK.file ? 'bk-found' : 'bk-file')?.focus(); };
+  if (!f) { show(); return; }
+  if (f.size > BK_BYTES) { BK.err = 'This file is too large to be a backup (over 2 MB).'; show(); return; }
+  const r = new FileReader();
+  r.onload = () => { try { BK.file = bkParse(String(r.result), f.name); } catch (err) { BK.err = err.message; } show(); };
+  r.onerror = () => { BK.err = 'The file could not be read.'; show(); };
+  r.readAsText(f);
+}
+function bkDiff() { // each quote / job of the file against this browser
+  const d = bkData(), f = BK.file, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const row = (kind, no, title, sub, here, item) => ({ kind, no, title, sub, item, st: !here ? 'new' : same(here, item) ? 'same' : 'diff' });
+  const rows = f.quotes.map((x) => row('Quote', x.q.no, x.q.client || 'No client', [x.q.date, x.q.ref].filter(Boolean).join(' · '), d.quotes.find((s) => s.q.no === x.q.no), x))
+    .concat(f.jobs.map((j) => row('Job', j.no, j.client || 'No client yet', [jbStatusName(j.status), j.due ? 'due ' + j.due : '', j.ref].filter(Boolean).join(' · '), d.jobs.find((s) => s.no === j.no), j)));
+  const n = (st) => rows.filter((r) => r.st === st).length;
+  const only = d.quotes.filter((s) => !f.quotes.some((x) => x.q.no === s.q.no)).length + d.jobs.filter((s) => !f.jobs.some((x) => x.no === s.no)).length;
+  return { rows, add: n('new'), same: n('same'), diff: n('diff'), only };
+}
+function bkApply(mode) { // 'add' | 'take' | 'replace'
+  const d = bkData(), f = BK.file, before = { quotes: JSON.parse(JSON.stringify(d.quotes)), jobs: JSON.parse(JSON.stringify(d.jobs)) };
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  let quotes, jobs, left = 0;
+  if (mode === 'replace') { quotes = f.quotes.map(copy); jobs = f.jobs.map(copy); }
+  else {
+    quotes = d.quotes.slice(); jobs = d.jobs.slice();
+    f.quotes.forEach((x) => { const i = quotes.findIndex((s) => s.q.no === x.q.no); if (i < 0) quotes.push(copy(x)); else if (mode === 'take') quotes[i] = copy(x); });
+    f.jobs.forEach((x) => { const i = jobs.findIndex((s) => s.no === x.no); if (i < 0) jobs.push(copy(x)); else if (mode === 'take') jobs[i] = copy(x); });
+    quotes.sort((a, b) => String(b.q.date).localeCompare(String(a.q.date)) || String(b.q.no).localeCompare(String(a.q.no))); // newest first, as the Quote tab lists them
+  }
+  left = Math.max(0, quotes.length - QT_MAX) + Math.max(0, jobs.length - JB_MAX);
+  QT.saved = quotes.slice(0, QT_MAX); JB.list = jobs.slice(0, JB_MAX);
+  if (!qtStore() || !jbStore()) { QT.saved = before.quotes; JB.list = before.jobs; qtStore(); jbStore(); BK.err = 'Could not write to this browser’s storage — nothing was changed.'; BK.msg = ''; return; }
+  if (JB.sel && !JB.list.some((j) => j.no === JB.sel)) JB.sel = null;
+  BK.undo = before; BK.file = null; BK.confirm = false; BK.err = '';
+  BK.msg = (mode === 'replace' ? 'Replaced with the file: ' : 'Restored: this browser now holds ') + bkCount({ quotes: QT.saved, jobs: JB.list }) + '.' + (left ? ` ${left} did not fit (this browser keeps ${QT_MAX} quotes and ${JB_MAX} jobs) — they are still in the file.` : '');
+}
+function bkAct(b) {
+  const act = b.dataset.bkAct, focus = (sel) => root.querySelector(sel)?.focus();
+  if (act === 'save') { bkDownload(); render(); focus('[data-bk-act="save"]'); return; }
+  if (act === 'cancel') { BK.file = null; BK.confirm = false; BK.msg = ''; BK.err = ''; render(); focus('#bk-file'); return; }
+  if (act === 'undo' && BK.undo) { QT.saved = BK.undo.quotes; JB.list = BK.undo.jobs; qtStore(); jbStore(); BK.undo = null; BK.msg = 'Undone — the quotes and jobs are as they were before the restore.'; render(); focus('#bk-file'); return; }
+  if (!BK.file) return;
+  if (act === 'replace') { BK.confirm = true; render(); focus('[data-bk-act="replace-yes"]'); return; }
+  if (act === 'replace-no') { BK.confirm = false; render(); focus('[data-bk-act="replace"]'); return; }
+  if (act === 'add' || act === 'take' || act === 'replace-yes') { bkApply(act === 'replace-yes' ? 'replace' : act); render(); focus(BK.undo ? '[data-bk-act="undo"]' : '#bk-file'); }
+}
+function bkFound() { // the file on screen: what it holds against this browser, and the three ways to use it
+  const f = BK.file, x = bkDiff(), tag = { new: ['nk-tag--ok', 'new'], same: ['', 'same'], diff: ['nk-tag--rev', 'differs'] };
+  const any = f.quotes.length + f.jobs.length;
+  return `<div class="bk-found" id="bk-found" tabindex="-1" role="group" aria-label="The backup file">
+    <p class="bk-line"><b>${esc(f.name)}</b>${f.made ? ` · made ${esc(f.made.slice(0, 10))} (${esc(bkAgo(f.made))})` : ''} · ${bkCount(f)}${f.skipped ? ` · ${f.skipped} unreadable entr${f.skipped === 1 ? 'y' : 'ies'} skipped` : ''}</p>
+    ${any ? `<p class="ad-small">${x.add} not in this browser · ${x.diff} different here · ${x.same} the same${x.only ? ` · ${x.only} here that the file does not have` : ''}</p>
+    <table class="ov-table bk-table"><thead><tr><th>Entry</th><th>Client</th><th>In this browser</th></tr></thead><tbody>
+      ${x.rows.map((r) => `<tr><td><span class="nk-label">${r.kind}</span><br><b>${esc(r.no)}</b></td><td>${esc(r.title)}${r.sub ? `<br><span class="ov-url">${esc(r.sub)}</span>` : ''}</td><td><span class="nk-tag ${tag[r.st][0]}">${tag[r.st][1]}</span></td></tr>`).join('')}
+    </tbody></table>` : '<p class="ad-small">The file holds no quotes and no jobs.</p>'}
+    <div class="bk-actions">
+      <button type="button" class="nk-btn nk-btn--primary" data-bk-act="add"${x.add ? '' : ' disabled'} title="Nothing in this browser is changed or removed">Add what is missing (${x.add})</button>
+      <button type="button" class="nk-btn" data-bk-act="take"${x.diff ? '' : ' disabled'} title="Also overwrites the entries that differ with the file’s version">Add + take the file’s version (${x.add + x.diff})</button>
+      ${BK.confirm ? `<span class="qt-confirm">Replace everything here with the file${x.only ? ` — ${x.only} entr${x.only === 1 ? 'y' : 'ies'} only this browser has will go` : ''}?<button type="button" class="nk-btn nk-btn--sm nk-btn--primary" data-bk-act="replace-yes">Replace</button><button type="button" class="nk-btn nk-btn--sm" data-bk-act="replace-no">Keep</button></span>`
+        : `<button type="button" class="nk-btn" data-bk-act="replace"${any ? '' : ' disabled'}>Replace everything…</button>`}
+      <button type="button" class="nk-btn" data-bk-act="cancel">Close the file</button>
+    </div>
+  </div>`;
+}
+function bkListView() {
+  const d = bkData(), s = bkStatus();
+  return `<div class="ad-list">${tabsView()}
+    <p class="ad-small st-intro">Quotes and jobs are kept in this browser only. Save them to a file now and then, and read the file back on another computer or after the browser data was cleared.</p>
+    <ol class="ad-items st-nav">
+      <li class="ad-item"><a class="ad-item__main st-nav__a" href="#bk-here"><span class="ad-item__t">In this browser</span><span class="ad-item__m">${d.quotes.length} / ${QT_MAX} quotes · ${d.jobs.length} / ${JB_MAX} jobs</span></a></li>
+      <li class="ad-item"><a class="ad-item__main st-nav__a" href="#bk-save"><span class="ad-item__t">Save a backup</span><span class="ad-item__m">${{ empty: 'nothing to save yet', never: 'never saved', changed: 'changes not saved', ok: 'up to date' }[s.k]}</span></a></li>
+      <li class="ad-item"><a class="ad-item__main st-nav__a" href="#bk-restore"><span class="ad-item__t">Restore from a file</span></a></li>
+    </ol>
+  </div>`;
+}
+function bkView() {
+  const d = bkData(), s = bkStatus(), m = bkMeta();
+  const full = (n, max, what, goes) => n >= max ? `<p class="ad-small bk-warn">The ${what} list is full (${n} / ${max}): the next new ${what} drops ${goes} from this browser. Save a backup first.</p>` : n >= max - 5 ? `<p class="ad-small bk-warn">${max - n} free place${max - n === 1 ? '' : 's'} left for ${what}s (${n} / ${max}).</p>` : '';
+  return `<div class="ad-editor bk">
+    <div class="ad-editor__head"><div><p class="nk-label">Backup · quotes + jobs</p><h2 class="sub">Quotes and jobs in one file</h2></div></div>
+    <fieldset class="ad-sec" id="bk-here"><legend class="nk-label">In this browser</legend>
+      <ul class="ov-stats">${ovStat('Saved quotes', d.quotes.length, QT_MAX)}${ovStat('Jobs', d.jobs.length, JB_MAX)}${ovStat('Open jobs', jbOpen().length, d.jobs.length)}</ul>
+      ${full(d.quotes.length, QT_MAX, 'quote', 'the oldest one')}${full(d.jobs.length, JB_MAX, 'job', 'a delivered or declined one (the oldest, if none is closed)')}
+      <p class="ad-small">Projects, news and settings are not part of the backup — they are in the GitHub repository with their whole history. The GitHub token is never written to a backup.</p>
+    </fieldset>
+    <fieldset class="ad-sec" id="bk-save"><legend class="nk-label">Save a backup</legend>
+      <p class="bk-line"><span class="nk-tag${s.k === 'ok' ? ' nk-tag--ok' : s.k === 'empty' ? '' : ' nk-tag--rev'}">${{ empty: 'empty', never: 'never saved', changed: 'changed', ok: 'saved' }[s.k]}</span> ${esc(s.t)}</p>
+      ${m ? `<p class="ad-small">Last backup file: ${esc(m.at.slice(0, 10))} · ${bkCount({ quotes: { length: +m.quotes || 0 }, jobs: { length: +m.jobs || 0 } })}.</p>` : ''}
+      <div class="bk-actions"><button type="button" class="nk-btn nk-btn--primary" data-bk-act="save"${d.quotes.length + d.jobs.length ? '' : ' disabled'}>Download the backup file</button></div>
+    </fieldset>
+    <fieldset class="ad-sec" id="bk-restore"><legend class="nk-label">Restore from a file</legend>
+      <p class="ad-small">Pick a file saved here earlier (nk-admin-backup-….json). Nothing changes until you choose what to do with it.</p>
+      <p class="bk-pick"><label class="nk-label" for="bk-file">Backup file</label><input class="nk-input" type="file" id="bk-file" data-bk-file accept=".json,application/json"></p>
+      ${BK.file ? bkFound() : ''}
+      ${BK.undo ? `<p class="bk-line"><button type="button" class="nk-btn nk-btn--sm" data-bk-act="undo">Undo the restore</button> <span class="ad-small">Brings back the ${bkCount(BK.undo)} this browser had before (until you leave the dashboard).</span></p>` : ''}
+    </fieldset>
+    <p class="copy-msg bk-msg${BK.err ? ' is-err' : ''}" id="bk-msg" role="status" aria-live="polite">${esc(BK.err || BK.msg)}</p>
+  </div>`;
+}
+function bkOverview() { // the "Backup" box on the Overview tab
+  const s = bkStatus();
+  return `<p class="bk-line"><span class="nk-tag${s.k === 'ok' ? ' nk-tag--ok' : s.k === 'empty' ? '' : ' nk-tag--rev'}">${{ empty: 'empty', never: 'never saved', changed: 'changed', ok: 'saved' }[s.k]}</span> ${esc(s.t)}</p>
+    <p class="ad-small">Quotes and jobs stay in this browser — the <button type="button" class="pl-link" data-tab="backup">Backup</button> tab saves them to a file and reads one back.</p>`;
 }
 
 // ---------- start ----------

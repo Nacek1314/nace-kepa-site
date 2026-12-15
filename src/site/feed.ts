@@ -23,8 +23,12 @@ export function atom(lang: 'en' | 'sl'): Response {
   const today = new Date().toISOString().slice(0, 10);
   const posts = (news as any[]).filter((n) => !n.hidden && !(n.date && n.date > today)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const self = SITE + (lang === 'sl' ? '/news-sl.xml' : '/news.xml');
-  const base = lang === 'sl' ? SITE + '/sl/#' : SITE + '/#en-'; // the Slovenian feed links to the Slovenian page /sl/
-  const home = base + 'news';
+  // News feed package (2026-12-15): the feed points at the real news page of its language (/news/ or /sl/news/, not the old
+  // "#en-news" address), names its language on every link, and carries the other-language feed / post as a second alternate.
+  const other = lang === 'sl' ? 'en' : 'sl';
+  const pre = (l: string) => SITE + (l === 'sl' ? '/sl' : '');
+  const feedOf = (l: string) => SITE + (l === 'sl' ? '/news-sl.xml' : '/news.xml');
+  const home = pre(lang) + '/news/';
   const stamp = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00Z' : new Date().toISOString());
   const updated = posts.length ? stamp(posts[0].date) : '2026-10-01T12:00:00Z';
   const entries = posts.map((n) => {
@@ -33,7 +37,8 @@ export function atom(lang: 'en' | 'sl'): Response {
     return '  <entry>\n' +
       '    <id>tag:nacekepa.work,2026:news/' + x(n.slug) + '</id>\n' +
       '    <title>' + x(L(n.title)) + '</title>\n' +
-      '    <link rel="alternate" type="text/html" href="' + x(url) + '"/>\n' +
+      '    <link rel="alternate" type="text/html" hreflang="' + lang + '" href="' + x(url) + '"/>\n' +
+      '    <link rel="alternate" type="text/html" hreflang="' + other + '" href="' + x(pre(other) + '/news/' + n.slug + '/') + '"/>\n' +
       ((n.photos || []).length ? '' : '    <link rel="enclosure" type="image/png" href="' + x(SITE + '/og' + (lang === 'sl' ? '/sl' : '') + '/news/' + n.slug + '.png') + '"/>\n') + // the drawn preview card (SEO package, 2026-11-02)
       '    <published>' + stamp(n.date) + '</published>\n' +
       '    <updated>' + stamp(n.date) + '</updated>\n' +
@@ -47,7 +52,8 @@ export function atom(lang: 'en' | 'sl'): Response {
     '  <title>' + x(lang === 'sl' ? 'Nace Kepa · Novice iz delavnice' : 'Nace Kepa · News from the workshop') + '</title>\n' +
     '  <subtitle>' + x(lang === 'sl' ? 'Novi stroji, materiali in zaključeni projekti.' : 'New machines, materials and finished jobs.') + '</subtitle>\n' +
     '  <link rel="self" type="application/atom+xml" href="' + self + '"/>\n' +
-    '  <link rel="alternate" type="text/html" href="' + home + '"/>\n' +
+    '  <link rel="alternate" type="text/html" hreflang="' + lang + '" href="' + home + '"/>\n' +
+    '  <link rel="alternate" type="application/atom+xml" hreflang="' + other + '" href="' + feedOf(other) + '"/>\n' +
     '  <updated>' + updated + '</updated>\n' +
     '  <author><name>Nace Kepa</name><uri>' + SITE + '/</uri></author>\n' +
     '  <icon>' + SITE + '/apple-touch-icon.png</icon>\n' +
