@@ -191,7 +191,7 @@
         tlWrap('material', mpBox()) +
         tlWrap('prep', prepBox()) +
         tlWrap('plate', pbBox()) +
-        (pcOn() ? (PRICE_LIST ? tlWrap('prices', pcList()) : '') + tlWrap('quote', qcBox()) : '') + tlWrap('parts', bmBox()) + (srOn() ? tlWrap('series', srBox()) : '') + (bgOn() ? tlWrap('budget', bgBox()) : '') + (mxOn() ? tlWrap('matprice', mxBox()) : '') + (scOn() ? tlWrap('schedule', scBox()) : '') + tlWrap('scale', mdBox()) + faqBox() +
+        (pcOn() ? (PRICE_LIST ? tlWrap('prices', pcList()) : '') + tlWrap('quote', qcBox()) : '') + tlWrap('parts', bmBox()) + (srOn() ? tlWrap('series', srBox()) : '') + (bgOn() ? tlWrap('budget', bgBox()) : '') + (mxOn() ? tlWrap('matprice', mxBox()) : '') + (scOn() ? tlWrap('schedule', scBox()) : '') + tlWrap('scale', mdBox()) + tlWrap('sections', snBox()) + faqBox() +
         '<section class="block">' + head(x.processLabel, x.processTitle) + process(-1) + '</section>' + ctaBand();
     },
     work: function () {
@@ -1288,7 +1288,7 @@
     var inp = function (k) { return '<div class="nk-field"><label class="nk-field__label" for="fit-' + k + '">' + esc(f[k]) + ' · mm</label><input class="nk-input" id="fit-' + k + '" data-fit="' + k + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(state.fit[k]) + '"></div>'; };
     return '<section class="block fit">' + head(f.label, f.title, f.lead) + '<div class="fit-grid"><div class="fit-form"><div class="fit-inputs">' + inp('l') + inp('w') + inp('h') + '</div>' +
       '<div class="fit-out" id="fit-out" role="status" aria-live="polite">' + fitResult(r) + '</div>' +
-      '<div class="cta-row"><button type="button" class="nk-btn nk-btn--primary" data-fit-go>' + esc(f.cta) + '<span class="nk-btn__arrow" aria-hidden="true">→</span></button></div>' + pbFitLink() + bmFitLink() + mdFitLink() +
+      '<div class="cta-row"><button type="button" class="nk-btn nk-btn--primary" data-fit-go>' + esc(f.cta) + '<span class="nk-btn__arrow" aria-hidden="true">→</span></button></div>' + pbFitLink() + bmFitLink() + mdFitLink() + snFitLink() +
       '<p class="fit-note">' + esc(f.note) + '</p></div>' +
       '<figure class="fit-fig"><div class="nk-sheet__art fit-views" id="fit-views">' + fitViews(r) + '</div><figcaption class="nk-label">' + esc(f.views) + ' · ' + fitDims(BED) + ' mm</figcaption></figure></div></section>';
   }
@@ -2860,7 +2860,7 @@
       '<div class="pb-pair"><div class="nk-field"><label class="nk-field__label" for="md-own">' + esc(f.own) + '</label><input class="nk-input" id="md-own" data-md-f="own" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16" placeholder="1:25" value="' + esc(s.own) + '"></div>' + num('len', f.len) + '</div>' +
       '<div class="fit-out md-out" id="md-out" role="status" aria-live="polite">' + mdOut(c) + '</div>' +
       '<div class="cta-row"><button type="button" class="nk-btn nk-btn--primary" data-md-go' + (ok ? '' : ' disabled') + '>' + esc(f.go) + '<span class="nk-btn__arrow" aria-hidden="true">→</span></button><button type="button" class="nk-btn" data-md-copy' + (ok ? '' : ' disabled') + '>' + esc(f.copy) + '</button><span class="copy-msg" id="md-msg" role="status"></span></div>' +
-      '<p class="pl-open md-open"><a href="#services?tool=fit" data-md-fit>' + esc(f.toFit) + ' →</a><span aria-hidden="true"> · </span><a href="#services?tool=plate" data-md-pb>' + esc(t().pb.link) + ' →</a></p>' +
+      '<p class="pl-open md-open"><a href="#services?tool=fit" data-md-fit>' + esc(f.toFit) + ' →</a><span aria-hidden="true"> · </span><a href="#services?tool=plate" data-md-pb>' + esc(t().pb.link) + ' →</a><span aria-hidden="true"> · </span><a href="#services?tool=sections" data-sn-md-from>' + esc(t().sn.fromScale) + ' →</a></p>' +
       '<p class="fit-note">' + esc(f.note) + '</p></div>' +
       '<figure class="fit-fig"><div class="nk-sheet__art fit-views" id="md-fig">' + mdFig(c) + '</div><figcaption class="nk-label" id="md-cap">' + esc(mdCap(c)) + '</figcaption></figure></div></section>';
   }
@@ -2905,6 +2905,125 @@
   function mdModel() { var c = mdCalc(); return c && !c.pick.r.small && Math.max.apply(null, c.pick.r.d) < 100000 ? c.pick.r.o : null; } // the model size [X, Y, Z] mm for the fit check / plate tool
   function mdFromFit() { var d = [fitNum(state.fit.l), fitNum(state.fit.w), fitNum(state.fit.h)]; if (d[0] && d[1] && d[2]) state.md = { l: String(d[0]), w: String(d[1]), h: String(d[2]), u: 'mm', own: '', len: '', by: '', std: '' }; }
   function mdFitLink() { return '<p class="pl-open md-open"><a href="#services?tool=scale" data-md-from>' + esc(t().md.fromFit) + ' →</a></p>'; }
+
+  // ---------- Sections NK-E / "Kosi" (#services?tool=sections, the last tool on #services; 2026-12-16) ----------
+  // The fit check, the plate tool and the Scale tool all end a too-big part with "big parts are often printed in sections and
+  // joined". This tool shows what that means for the visitor's part: they enter its size and get the fewest equal sections that
+  // each fit the published X2D build volume (BED), counted along the part's own axes for each of the three ways the part can
+  // stand (height, width or length up — a button each), the size of one section, where the cuts fall, and the whole part drawn
+  // in two views with the cuts as red lines and one section filled. Hand-offs: the order form (one brief line), copy, the plate
+  // tool (one section × the count), the Scale tool (the same size, as one piece at a smaller scale), from the fit check and the
+  // Scale tool ("Too big? See it in sections"), calculation link #services?tool=sections&l=600&w=300&h=200 (&up=w for a
+  // picked way). No prices, no print times, nothing about joints (none is published), nothing stored or sent. Only fact: BED.
+  // To remove: SN_MAX … snFitLink(), tlWrap('sections', snBox()) in views.services, the 'sections' entry in TL_TOOLS and in
+  // SV_TOOLS.print, snFitLink() in fitChecker(), the data-sn-md link in mdBox(), the 'sections' parts of clFreeUrl() /
+  // clFreeRead() / clUrl() / clRead(), the data-sn-* lines in the click handler, the sn input listener, sn: + tl.sections in
+  // both languages in content.js, the "Sections NK-E" rules at the end of page.css and '#services?tool=sections…' in
+  // scripts/checks/sweep.cjs.
+  var SN_MAX = 200, SN_UP = ['h', 'w', 'l']; // more sections than SN_MAX: the tool only says so; the ways the part can stand, as entered first
+  state.sn = { l: '', w: '', h: '', up: '' }; // up: '' (the way with the fewest sections) | 'h' | 'w' | 'l' — the side that stands along Z
+  function snR(n) { return Math.round(n * 10) / 10; }
+  function snWay(d, up) { // d: [length, width, height] mm; up: index of the side along Z → counts, section size, cuts per side
+    var n = d.map(function (v, i) { return Math.max(1, Math.ceil(v / (i === up ? BED[2] : BED[0]) - 1e-9)); });
+    var flat = [0, 1, 2].filter(function (i) { return i !== up; });
+    return { up: up, key: 'lwh'.charAt(up), n: n, total: n[0] * n[1] * n[2], piece: d.map(function (v, i) { return snR(v / n[i]); }), flat: flat,
+      cuts: d.map(function (v, i) { var a = []; for (var j = 1; j < n[i]; j++) a.push(snR(v * j / n[i])); return a; }) };
+  }
+  function snCalc() { // null until the three sizes are in; { d, fits, ways (fewest first, equal counts merged), pick, many }
+    var s = state.sn, d = [fitNum(s.l), fitNum(s.w), fitNum(s.h)];
+    if (!d[0] || !d[1] || !d[2]) return null;
+    var fr = fitCalc({ l: d[0], w: d[1], h: d[2] }), ways = [], seen = {};
+    SN_UP.forEach(function (k) { var w = snWay(d, 'lwh'.indexOf(k)), id = w.n.join('-'); if (!seen[id]) { seen[id] = w; ways.push(w); } else if (s.up === k) s.up = seen[id].key; });
+    ways.sort(function (a, b) { return a.total - b.total; }); // stable: "as entered" stays first among equals
+    var pick = ways.filter(function (w) { return w.key === s.up; })[0] || ways[0];
+    return { d: d, fits: !!(fr && fr.fits), fit: fr, ways: ways, pick: pick, best: ways[0], many: pick.total > SN_MAX };
+  }
+  function snCount(w) { return w.n.join(' × '); }
+  function snOk(c) { return !!(c && !c.fits && !c.many); }
+  function snOut(c) {
+    var f = t().sn, x = t().fit;
+    if (!c) return '<p class="hint">' + esc(f.empty) + '</p>';
+    if (c.fits) return '<p class="pb-sum sn-sum"><span class="nk-tag nk-tag--ok">' + esc(x.ok) + '</span> <b>' + esc(f.fits) + '</b></p><p class="md-line">' + esc(c.fit.asIs ? x.okAsIs : x.okTurned.replace('{o}', fitDims(c.fit.o))) + '</p>';
+    var w = c.pick, h = '';
+    if (c.many) h += '<p class="pb-sum sn-sum"><span class="nk-tag nk-tag--rev">' + esc(f.manyTag.replace('{n}', SN_MAX)) + '</span> <b>' + esc(f.many.replace('{n}', w.total)) + '</b></p><p class="md-line">' + esc(f.manyBody) + '</p>';
+    else {
+      h += '<p class="pb-sum sn-sum"><span class="nk-tag nk-tag--rev">' + esc(f.tag.replace('{n}', w.total)) + '</span> <b>' + esc(f.sum.replace('{n}', w.total).replace('{c}', snCount(w)).replace('{d}', fitDims(w.piece))) + '</b></p>';
+      h += '<ul class="sn-cuts">' + ['l', 'w', 'h'].map(function (k, i) {
+        var a = w.cuts[i], txt = !a.length ? f.cut0 : a.length > 6 ? f.cutN.replace('{n}', a.length).replace('{e}', fitFmt(w.piece[i])) : (a.length === 1 ? f.cut1 : f.cuts.replace('{n}', a.length)).replace('{a}', a.map(fitFmt).join(' · '));
+        return '<li><span class="nk-label">' + esc(x[k]) + ' · ' + esc(fitFmt(c.d[i])) + ' mm</span><span>' + esc(txt) + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    if (c.ways.length > 1) h += '<div class="pb-lays sn-lays" role="group" aria-label="' + esc(f.ways) + '">' + c.ways.map(function (v) {
+      return '<button type="button" class="pb-lay sn-lay" data-sn-up="' + v.key + '" aria-pressed="' + (v === w) + '"><span class="nk-label">' + esc(f.up[v.key]) + (v === c.best ? ' · ' + esc(f.fewest) : '') + '</span><b>' + esc(v.total > SN_MAX ? f.manyS.replace('{n}', SN_MAX) : f.n.replace('{n}', v.total) + ' · ' + snCount(v)) + '</b></button>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function snText(c) { // the result as one plain line (copy + brief)
+    var f = t().sn, w = c.pick;
+    return f.brief + ': ' + f.briefLine.replace('{d}', fitDims(c.d)).replace('{n}', w.total).replace('{c}', snCount(w)).replace('{p}', fitDims(w.piece)).replace('{up}', f.up[w.key].toLowerCase()) + '.';
+  }
+  // One view of the whole part: outline, the cuts as red dashed lines, one section filled, the overall size underneath.
+  function snView(label, pw, ph, nx, ny, onPlate) {
+    var s = 164 / Math.max(pw, ph), cx = 120, base = 186, PW = pw * s, PH = ph * s, x0 = cx - PW / 2, y0 = onPlate ? base - PH : base - 82 - PH / 2, i;
+    var out = '<svg class="fit-svg sn-svg" viewBox="0 0 240 230" aria-hidden="true" focusable="false"><text class="dimt" x="8" y="14">' + esc(label.toUpperCase()) + '</text>' +
+      '<rect class="fit-part" x="' + x0 + '" y="' + (y0 + PH - PH / ny) + '" width="' + PW / nx + '" height="' + PH / ny + '"/>' +
+      '<rect class="ln" x="' + x0 + '" y="' + y0 + '" width="' + PW + '" height="' + PH + '"/>';
+    if (nx <= 60) for (i = 1; i < nx; i++) out += '<line class="sn-cut" x1="' + (x0 + PW * i / nx) + '" y1="' + (y0 - 5) + '" x2="' + (x0 + PW * i / nx) + '" y2="' + (y0 + PH + 5) + '"/>';
+    if (ny <= 60) for (i = 1; i < ny; i++) out += '<line class="sn-cut" x1="' + (x0 - 5) + '" y1="' + (y0 + PH * i / ny) + '" x2="' + (x0 + PW + 5) + '" y2="' + (y0 + PH * i / ny) + '"/>';
+    if (onPlate) out += '<line class="ln" x1="' + (x0 - 10) + '" y1="' + base + '" x2="' + (x0 + PW + 10) + '" y2="' + base + '"/>';
+    return out + '<path class="dim" d="M' + x0 + ' ' + (base + 10) + ' v10 M' + (x0 + PW) + ' ' + (base + 10) + ' v10 M' + x0 + ' ' + (base + 15) + ' H' + (x0 + PW) + '"/>' +
+      '<text class="dimt" x="' + cx + '" y="' + (base + 32) + '" text-anchor="middle">' + fitFmt(pw) + ' × ' + fitFmt(ph) + ' · ' + nx + ' × ' + ny + '</text></svg>';
+  }
+  function snFig(c) {
+    var f = t().fit;
+    if (!snOk(c)) return fitViews(c && c.fits ? c.fit : null); // nothing to cut: the fit check's own two views
+    var w = c.pick, a = w.flat[0], b = w.flat[1], nm = function (i) { return f['lwh'.charAt(i)]; };
+    return '<div>' + snView(f.top + ' · ' + nm(a) + ' × ' + nm(b), c.d[a], c.d[b], w.n[a], w.n[b], false) + '</div><div>' + snView(f.front + ' · ' + nm(a) + ' × ' + nm(w.up), c.d[a], c.d[w.up], w.n[a], w.n[w.up], true) + '</div>';
+  }
+  function snCap(c) { var f = t().sn; return snOk(c) ? f.views.replace('{n}', c.pick.total).replace('{up}', f.up[c.pick.key].toLowerCase()) : t().fit.views + ' · ' + fitDims(BED) + ' mm'; }
+  function snBox() {
+    var f = t().sn, x = t().fit, s = state.sn, c = snCalc(), ok = snOk(c);
+    var num = function (k) { return '<div class="nk-field"><label class="nk-field__label" for="sn-' + k + '">' + esc(x[k]) + ' · mm</label><input class="nk-input" id="sn-' + k + '" data-sn-f="' + k + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(s[k]) + '"></div>'; };
+    return '<section class="block sn">' + head(f.label, f.title, f.lead) + '<div class="fit-grid"><div class="fit-form">' +
+      '<div class="fit-inputs">' + num('l') + num('w') + num('h') + '</div>' +
+      '<div class="fit-out md-out sn-out" id="sn-out" role="status" aria-live="polite">' + snOut(c) + '</div>' +
+      '<div class="cta-row"><button type="button" class="nk-btn nk-btn--primary" data-sn-go' + (ok ? '' : ' disabled') + '>' + esc(f.go) + '<span class="nk-btn__arrow" aria-hidden="true">→</span></button><button type="button" class="nk-btn" data-sn-copy' + (ok ? '' : ' disabled') + '>' + esc(f.copy) + '</button><span class="copy-msg" id="sn-msg" role="status"></span></div>' +
+      '<p class="pl-open md-open"><a href="#services?tool=plate" data-sn-pb>' + esc(f.toPlate) + ' →</a><span aria-hidden="true"> · </span><a href="#services?tool=scale" data-sn-md>' + esc(f.toScale) + ' →</a></p>' +
+      '<p class="fit-note">' + esc(f.note) + '</p></div>' +
+      '<figure class="fit-fig"><div class="nk-sheet__art fit-views" id="sn-fig">' + snFig(c) + '</div><figcaption class="nk-label" id="sn-cap">' + esc(snCap(c)) + '</figcaption></figure></div></section>';
+  }
+  function snUpdate() {
+    var c = snCalc(), o = document.getElementById('sn-out'), fg = document.getElementById('sn-fig'), cp = document.getElementById('sn-cap'), ok = snOk(c);
+    if (o) o.innerHTML = snOut(c);
+    if (fg) fg.innerHTML = snFig(c);
+    if (cp) cp.textContent = snCap(c);
+    ['data-sn-go', 'data-sn-copy'].forEach(function (a) { var b = document.querySelector('[' + a + ']'); if (b) b.disabled = !ok; });
+    var m = document.getElementById('sn-msg'); if (m) m.textContent = '';
+  }
+  function snInput(k, v) { state.sn[k] = v; state.sn.up = ''; snUpdate(); } // a new size starts again from the fewest sections
+  function snPick(key) { // a "way up" button; the pressed one again → back to the fewest sections
+    var s = state.sn, c = snCalc(); if (!c) return;
+    s.up = c.pick.key === key && s.up === key ? '' : key;
+    snUpdate();
+    var n = snCalc(), b = document.querySelector('[data-sn-up="' + (s.up ? n.pick.key : key) + '"]'); if (b) b.focus();
+  }
+  function snCopy() {
+    var c = snCalc(), msg = document.getElementById('sn-msg'), f = t().sn; if (!snOk(c) || !msg) return;
+    var fail = function () { msg.textContent = f.copyFail; };
+    try { navigator.clipboard.writeText(snText(c)).then(function () { msg.textContent = f.copied; }, fail); } catch (e) { fail(); }
+  }
+  function snToOrder() {
+    var c = snCalc(), o = state.order, f = t().sn; if (!snOk(c)) return;
+    if (o.services.indexOf('print') < 0) o.services.push('print');
+    var line = snText(c);
+    if (o.what.indexOf(f.brief + ':') < 0) o.what = o.what ? o.what + '\n' + line : line;
+    else o.what = o.what.split('\n').map(function (l) { return l.indexOf(f.brief + ':') === 0 ? line : l; }).join('\n');
+    state.step = 0; state.errors = {}; state.send = 'idle';
+    location.hash = 'order';
+  }
+  function snPiece() { var c = snCalc(); if (!snOk(c)) return null; var w = c.pick; return { d: [w.piece[w.flat[0]], w.piece[w.flat[1]], w.piece[w.up]], n: w.total }; } // one section as it prints [X, Y, Z] + how many
+  function snFrom(d) { if (d[0] && d[1] && d[2]) state.sn = { l: String(d[0]), w: String(d[1]), h: String(d[2]), up: '' }; } // another tool hands over a size before its link opens this one
+  function snFitLink() { return '<p class="pl-open md-open"><a href="#services?tool=sections" data-sn-from>' + esc(t().sn.fromFit) + ' →</a></p>'; }
 
 
   // ---------- Pricing package (2026-11-02): price list (T-07), quote estimate (T-08) and the promotion banner ----------
@@ -3413,7 +3532,7 @@
     var a = [], s, m, add = function (n, v) { if (v !== '' && v != null) a.push(n + '=' + encodeURIComponent(v)); };
     var part = function () { m = pcMat(s.mat); add('m', m ? m.key : ''); add('g', clNum(s.g)); add('h', clNum(s.h)); };
     if (k === 'schedule') return scUrl(); // Schedule NK-T (2026-11-18)
-    if (k === 'fit' || k === 'plate' || k === 'material' || k === 'scale') return clFreeUrl(k); // Calculation links, part 2 (2026-11-18)
+    if (k === 'fit' || k === 'plate' || k === 'material' || k === 'scale' || k === 'sections') return clFreeUrl(k); // Calculation links, part 2 (2026-11-18)
     if (!PRICE) return '';
     if (k === 'quote') {
       s = state.qc; BG_HR.forEach(function (h) { if (s[h]) add(h, clNum(s[h + 'H'])); });
@@ -3448,6 +3567,9 @@
       add('l', mc.raw[0]); add('w', mc.raw[1]); add('h', mc.raw[2]); if (s.u !== 'mm') add('u', s.u);
       var mo = s.by === 'own' ? mdOwn(s.own) : null;
       if (mo) add('s', mo[0] + '-' + mo[1]); else if (s.by === 'std' && mc.pick.key) add('s', mc.pick.key); else if (s.by === 'len' && mdNum(s.len)) add('t', mdNum(s.len));
+    } else if (k === 'sections') { // Sections NK-E (2026-12-16): the size, then the picked way up (only when one is picked)
+      var nc = snCalc(); if (!nc) return '';
+      add('l', nc.d[0]); add('w', nc.d[1]); add('h', nc.d[2]); if (state.sn.up && !nc.fits) add('up', nc.pick.key);
     }
     return a.length ? tlUrl(k) + '&' + a.join('&') : '';
   }
@@ -3465,11 +3587,11 @@
       if (so) { if (MD_STD.some(function (v) { return v[0] === so[0] && v[1] === so[1]; })) { ms.by = 'std'; ms.std = so[0] + '-' + so[1]; } else { ms.by = 'own'; ms.own = so[0] + ':' + so[1]; } }
       else if (mdNum(o.t)) { ms.by = 'len'; ms.len = String(mdNum(o.t)); }
       state.md = ms;
-    }
+    } else if (k === 'sections' && f('l') && f('w') && f('h')) state.sn = { l: f('l'), w: f('w'), h: f('h'), up: /^[lwh]$/.test(o.up || '') ? o.up : '' }; // Sections NK-E (2026-12-16): only numbers and a known side are taken
   }
   function clRead(k, qs) { // fills the tool the address names from its numbers; an address without numbers changes nothing
     if (k === 'schedule') { scRead(qs); return; } // Schedule NK-T (2026-11-18)
-    if (k === 'fit' || k === 'plate' || k === 'material' || k === 'scale') { clFreeRead(k, qs); return; } // Calculation links, part 2 (2026-11-18)
+    if (k === 'fit' || k === 'plate' || k === 'material' || k === 'scale' || k === 'sections') { clFreeRead(k, qs); return; } // Calculation links, part 2 (2026-11-18)
     if (!PRICE || !/^(quote|series|budget|matprice)$/.test(k)) return;
     var o = {}; qs.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { try { o[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)).slice(0, 12); } catch (e) {} } });
     var n = function (key) { return clNum(o[key]); }, mat = function () { var m = pcMats().filter(function (v) { return v.key === o.m; })[0]; return m ? m.key : ''; }, s;
@@ -4240,9 +4362,9 @@
   // Added 2026-10-29 (#services tools package). Only links and scrolling; the tools themselves are unchanged.
   // To remove: TL_TOOLS … tlGo(), the tlIndex() / tlWrap() calls in views.services, tlHome() in views.home, the state.tool
   // line in page(), the tlGo line in render(), tl: in both languages in content.js and the "Tools index" rules in page.css.
-  var TL_TOOLS = [['plan', 'pl', 'plan'], ['fit', 'fit', 'fit'], ['file', 'fc', 'file-check'], ['material', 'mp', 'material'], ['prep', 'prep', 'prep'], ['plate', 'pb', 'plate']].concat(pcOn() ? (PRICE_LIST ? [['prices', 'pc', 'prices']] : []).concat([['quote', 'qc', 'quote']]) : []).concat([['parts', 'bm', 'parts']]).concat(srOn() ? [['series', 'sr', 'series']] : []).concat(bgOn() ? [['budget', 'bg', 'budget']] : []).concat(mxOn() ? [['matprice', 'mx', 'matprice']] : []).concat(scOn() ? [['schedule', 'sc', 'schedule']] : []).concat([['scale', 'md', 'scale']]); // 'scale': Scale NK-M (2026-12-14) // 'schedule': Schedule NK-T (2026-11-18), only with a published turnaround // // 'matprice': Material price NK-V (2026-11-17, second run), only with two or more priced materials // 'budget': Budget NK-B (2026-11-17), only with a price list // // 'series': Series price NK-R (2026-11-15), only with print prices // 'parts': the parts list NK-L (2026-11-05) // [link name, content key, section id]; the two pricing tools only with a price list in settings.json
+  var TL_TOOLS = [['plan', 'pl', 'plan'], ['fit', 'fit', 'fit'], ['file', 'fc', 'file-check'], ['material', 'mp', 'material'], ['prep', 'prep', 'prep'], ['plate', 'pb', 'plate']].concat(pcOn() ? (PRICE_LIST ? [['prices', 'pc', 'prices']] : []).concat([['quote', 'qc', 'quote']]) : []).concat([['parts', 'bm', 'parts']]).concat(srOn() ? [['series', 'sr', 'series']] : []).concat(bgOn() ? [['budget', 'bg', 'budget']] : []).concat(mxOn() ? [['matprice', 'mx', 'matprice']] : []).concat(scOn() ? [['schedule', 'sc', 'schedule']] : []).concat([['scale', 'md', 'scale'], ['sections', 'sn', 'sections']]); // 'sections': Sections NK-E (2026-12-16) // 'scale': Scale NK-M (2026-12-14) // 'schedule': Schedule NK-T (2026-11-18), only with a published turnaround // // 'matprice': Material price NK-V (2026-11-17, second run), only with two or more priced materials // 'budget': Budget NK-B (2026-11-17), only with a price list // // 'series': Series price NK-R (2026-11-15), only with print prices // 'parts': the parts list NK-L (2026-11-05) // [link name, content key, section id]; the two pricing tools only with a price list in settings.json
   function tlHash(k) { return '#services?tool=' + k; }
-  function tlNo(i) { return 'T-' + String(i).padStart(2, '0'); } // T-01 … T-13 (two digits from the tenth tool on)
+  function tlNo(i) { return 'T-' + String(i).padStart(2, '0'); } // T-01 … T-14 (two digits from the tenth tool on)
   function tlIndex() {
     var x = t().tl;
     var n = TL_TOOLS.length + 1; // the tools on this page + the Part studio
@@ -4804,6 +4926,9 @@
     if (el.hasAttribute('data-pb-go')) { pbToOrder(); return; }
     if (el.hasAttribute('data-md-go')) { mdToOrder(); return; } // Scale NK-M (2026-12-14)
     if (el.hasAttribute('data-md-copy')) { mdCopy(); return; }
+    if (el.hasAttribute('data-sn-go')) { snToOrder(); return; } // Sections NK-E (2026-12-16)
+    if (el.hasAttribute('data-sn-copy')) { snCopy(); return; }
+    if (el.hasAttribute('data-sn-up')) { snPick(el.getAttribute('data-sn-up')); return; }
     if (el.dataset.mdStd) { mdPick(el.dataset.mdStd); return; }
     if (el.hasAttribute('data-rv-go')) { rvGo(el.getAttribute('data-rv-go')); return; } // Review package (2026-11-05)
     // Parts list NK-L (2026-11-05)
@@ -4853,6 +4978,10 @@
     if (el.hasAttribute('data-md-fit')) { var mdf = mdModel(); if (mdf) state.fit = { l: String(mdf[0]), w: String(mdf[1]), h: String(mdf[2]) }; } // Scale NK-M (2026-12-14): the link itself opens the tool
     if (el.hasAttribute('data-md-pb')) { var mdp = mdModel(); if (mdp) pbSet(mdp); }
     if (el.hasAttribute('data-md-from')) { mdFromFit(); }
+    if (el.hasAttribute('data-sn-from')) { snFrom([fitNum(state.fit.l), fitNum(state.fit.w), fitNum(state.fit.h)]); } // Sections NK-E (2026-12-16): the links themselves open the tools
+    if (el.hasAttribute('data-sn-md-from')) { var snm = mdModel(); if (snm) snFrom(snm.map(fitNum)); }
+    if (el.hasAttribute('data-sn-pb')) { var snp = snPiece(); if (snp) pbSet(snp.d, snp.n); }
+    if (el.hasAttribute('data-sn-md')) { var snc = snCalc(); if (snc) state.md = { l: String(snc.d[0]), w: String(snc.d[1]), h: String(snc.d[2]), u: 'mm', own: '', len: '', by: '', std: '' }; }
     if (el.hasAttribute('data-pb-st')) { var pbs = stSrc(); if (pbs) pbSet(stDims(pbs), Math.round(+state.st.qty) || 0); }
     if (el.hasAttribute('data-fc-go')) { fcToOrder(); return; }
     if (el.hasAttribute('data-fc-fit')) { fcToFit(); return; }
@@ -4984,6 +5113,7 @@
     drSave();
   });
   app.addEventListener('input', function (ev) { var mdf = ev.target.dataset && ev.target.dataset.mdF; if (mdf) mdInput(mdf, ev.target.value); }); // Scale NK-M (2026-12-14)
+  app.addEventListener('input', function (ev) { var snf = ev.target.dataset && ev.target.dataset.snF; if (snf) snInput(snf, ev.target.value); }); // Sections NK-E (2026-12-16)
   app.addEventListener('input', function (ev) { var pbf = ev.target.dataset && ev.target.dataset.pbF; if (pbf) { state.pb[pbf] = ev.target.value; pbUpdate(); } }); // Batch on the plate (2026-10-30)
   app.addEventListener('input', function (ev) { var bk = ev.target.dataset && ev.target.dataset.bmF; if (bk && ev.target.tagName !== 'SELECT') { bmSet(+ev.target.dataset.bmI, bk, ev.target.value); return; } if (ev.target.hasAttribute && ev.target.hasAttribute('data-bm-gap')) { state.bm.gap = ev.target.value; state.bm.msg = ''; bmSave(); bmUpdate(); } }); // Parts list NK-L (2026-11-05)
   app.addEventListener('input', function (ev) { var k = ev.target.dataset && ev.target.dataset.giftF; if (k) { state.gift[k] = ev.target.value; if (state.gift.send === 'error') state.gift.send = 'idle'; giftRefresh(); } }); // Gift cards (2026-11-02)
@@ -5104,7 +5234,7 @@
   // line in the click handler, the ra('#s-…') links in service() / skFoot() / sdRows() / fxIndex() (back to '#services'),
   // sv: in content.js, the "Service sheets" block at the end of page.css, src/pages/services/[id].astro (+ /sl/), the
   // `service` parts of Site.astro, serviceCard in src/og/card.ts and the service paths in astro.config.mjs.
-  var SV_TOOLS = { cad: ['plan', 'quote', 'budget', 'schedule'], print: ['fit', 'file', 'material', 'prep', 'plate', 'scale', 'parts', 'series', 'matprice', 'quote', 'schedule'], iot: ['plan', 'quote', 'budget', 'schedule'], build: ['plan', 'quote', 'budget', 'schedule'] };
+  var SV_TOOLS = { cad: ['plan', 'quote', 'budget', 'schedule'], print: ['fit', 'file', 'material', 'prep', 'plate', 'scale', 'sections', 'parts', 'series', 'matprice', 'quote', 'schedule'], iot: ['plan', 'quote', 'budget', 'schedule'], build: ['plan', 'quote', 'budget', 'schedule'] };
   function svById(id) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === id) return SERVICES[i]; return null; }
   function svMap(s) { var out = { cats: [], grp: -1 }; SK_MAP.forEach(function (m, i) { if (m.svc === s.key) { out.cats = m.cats || []; out.grp = i; } }); return out; }
   function svWork(s) { // the project sheets behind a service — only what the sheets themselves say
@@ -6039,6 +6169,7 @@
   function vwIcon() { return '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>'; }
   function vwBtn() { if (!VW) return ''; var v = t().vw; return '<button type="button" class="fx-open vw-open" data-vw aria-haspopup="dialog" aria-keyshortcuts="D" aria-label="' + esc(v.btn) + '" title="' + esc(v.btn) + ' (D)">' + vwIcon() + '</button>'; }
   function vwFoot() { return VW ? '<button type="button" class="kbd-open vw-link" data-vw aria-haspopup="dialog">' + esc(t().vw.btn) + ' <kbd>D</kbd></button>' : ''; }
+  function vwForced() { try { return window.matchMedia('(forced-colors: active)').matches; } catch (e) { return false; } } // Windows high contrast package (2026-12-16)
   function vwClose() { var d = document.getElementById('vw'); if (d && d.open) d.close(); }
   function vwMark(d) {
     var def = true;
@@ -6054,6 +6185,7 @@
     d.innerHTML = '<div class="kbd-head"><div><p class="nk-label">' + esc(v.label) + '</p><h2 class="sub" id="vw-t">' + esc(v.title) + '</h2></div>' +
       '<button type="button" class="chip kbd-x" data-vw-close aria-label="' + esc(v.close) + '">✕</button></div>' +
       '<p class="vw-lead">' + esc(v.lead) + '</p>' +
+      (vwForced() ? '<p class="vw-fc">' + esc(v.fc) + '</p>' : '') + // Windows high contrast package (2026-12-16): the Colours row cannot change forced colours — say so
       VW_KEYS.map(function (k) {
         return '<div class="vw-row" role="group" aria-labelledby="vw-l-' + k + '" aria-describedby="vw-h-' + k + '"><p class="nk-label" id="vw-l-' + k + '">' + esc(v.rows[k]) + '</p><div class="vw-opts">' +
           VW.OPT[k].map(function (o) { return '<button type="button" class="chip" data-vw-set="' + k + ':' + o + '" aria-pressed="false">' + esc(v.opts[k][o]) + '</button>'; }).join('') +

@@ -1950,3 +1950,33 @@ span.rl-pin { cursor: default; }
 .md-lay b { font: 500 13px/18px var(--font-mono); overflow-wrap: anywhere; }
 .md-open { margin-top: var(--space-2); }
 @media (max-width: 480px) { .fit-inputs.md-inputs { grid-template-columns: 1fr 1fr; } }
+/* Windows high contrast package (2026-12-16): in forced-colours mode the browser repaints text, borders and backgrounds with
+   the system colours, but not the SVG drawings, which keep the site's own tokens. With Sheet settings › Colours on "Light" and
+   a dark system theme (or the other way round) the drawings were dark ink on black. Here every colour token follows the system
+   palette inside every <svg>, so drawings and dimension lines always match the forced page (the tokens are set on the svg
+   itself, not on :root — on :root they would also replace the system's own link and button colours in the text). Also: the
+   status tags keep a mark (filled dot = fine, hollow square = needs attention), the main button and pressed layout buttons
+   keep a second line. Checked by scripts/checks/forced-colors.cjs.
+   To remove: delete this block, the `fc` line in vwOpen() (app.js), vw.fc in content.js and scripts/checks/forced-colors.cjs. */
+@media (forced-colors: active) {
+  svg {
+    --paper: Canvas; --paper-raised: Canvas; --paper-sunk: Canvas; --ink: CanvasText; --ink-muted: CanvasText; --grid: Canvas; --line: CanvasText; --line-strong: CanvasText;
+    --redline: Highlight; --on-redline: HighlightText; --redline-soft: Canvas; --dimension: CanvasText; --ok: CanvasText; --shadow-sheet: none; }
+  .nk-tag::before { forced-color-adjust: none; background: CanvasText; }
+  .nk-tag--rev::before { box-sizing: border-box; border-radius: 0; background: Canvas; border: 2px solid CanvasText; }
+  .nk-btn--primary:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: 2px; }
+  .pb-lay[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .vw-fc { border: 1px solid CanvasText; padding: var(--space-2) var(--space-3); }
+}
+.vw-fc { margin: 0 0 var(--space-3); font-size: 14px; line-height: 20px; }
+/* Sections NK-E (2026-12-16, #services?tool=sections): snBox() in app.js — the fit check's inputs and frame, the Scale tool's
+   result lines, the plate tool's layout buttons, two views of the whole part with the cuts in red. To remove: delete this block. */
+.sn-cuts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; width: 100%; }
+.sn-cuts li { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(0, 1.6fr); gap: var(--space-3); align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
+.sn-cuts li span:last-child { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.pb-lays.sn-lays { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+.sn-lay b { font: 500 13px/18px var(--font-mono); overflow-wrap: anywhere; }
+.nk-sheet__art .sn-cut { fill: none; stroke: var(--redline); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.nk-sheet__art .sn-svg .ln { fill: none; }
+@media (max-width: 480px) { .sn-cuts li { grid-template-columns: 1fr; gap: 0; } }
+@media print { .sn-cut, .sn-svg .fit-part { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

@@ -26,6 +26,74 @@ bugs fixed, the one improvement, ideas for next time.
   (dimension lines, ranges), list "+" markers are `--ink-muted`; card hover is a border-colour step, never a lift or shadow;
   one easing curve `--ease`; mono uppercase labels stay (title-block convention, Nace's choice) at .06em tracking.
 
+## 2026-12-16 (daily run)
+
+**Checked** (on top of 310e8e0): build (86 pages); `sweep.cjs` on the local preview (now also `#services?tool=sections…`) — home,
+#services, #work, two project sheets, #news, a post, #skills, #about, #contact, #order, service sheets, #profile, #mine, #studio, #gift,
+#glossary, #story, #explain, the tools, the landing pages, /admin/ sign-in, 404 — 1280 + 390 px, light + dark, `/` + `/sl/`: no JS
+errors, no failed requests (Google Fonts blocked in the cloud, as always), no horizontal scroll, no broken images, no "undefined", right
+language, one h1 (404: two by design). `a11y.cjs`: 0 findings (also on the filled Sections tool). `seo.cjs`: 0 problems. `no-rates.cjs`:
+356 checks pass. Order form walked through all 4 steps in EN and SL at 1280 and 390 px, nothing sent (the local build has no order
+endpoint). Extra probe this run: **Windows high contrast (forced colours)** with screenshots of home, #work, a project sheet, the fit
+check and the order form — that is where the bug below was found. The live site is not reachable from the cloud session, so the live
+check went through the laptop: last Actions run (310e8e0, 2026-12-15) success, live home 200, laptop clone clean and level.
+
+**Fixed — drawings vanished in Windows high contrast when the sheet colours were set by hand:** in forced-colours mode the browser
+repaints text, borders and backgrounds but not SVG drawings — those kept the site's own colour tokens. With Sheet settings › Colours on
+"Light" and a dark high-contrast theme, every project drawing, tool view and dimension line was dark ink on black (and pale blue on
+white the other way round); with "As the device" the hidden and centre lines were still only 1.4:1. Now every `<svg>` takes its
+tokens from the system palette in that mode (rule at the end of `page.css`).
+
+**Improvement — "Windows high contrast" package (accessibility; how the site reads with the system's own contrast colours):**
+- **Drawings follow the system palette** (the fix above): ink, hidden / centre lines and dimension text = the system text colour, the
+  red marks = the system highlight colour, in every combination of system theme × Sheet settings colours.
+- **Status tags keep their mark:** the coloured dot of "Fits in one piece" / "Too big" / "Promotion" disappeared (a background);
+  now a filled dot = fine, a hollow square = needs attention — the state is no longer told by colour alone.
+- **The main button stays the main button:** red fill is repainted like every other button, so the primary button gets a second
+  line; a pressed layout / scale / way-up button (`.pb-lay`) gets a highlight outline.
+- **Sheet settings says what is going on:** with forced colours on, the dialog (D key) explains in EN / SL that the device's
+  colours replace the sheet's, so the "Colours" row changes nothing while the other rows work (`vwForced()`, `vw.fc`).
+- **New check `scripts/checks/forced-colors.cjs`:** 8 views × system light / dark × sheet colours auto / light / dark; every visible
+  drawing line and text must have ≥ 3:1 against the forced page colour, every tag a visible mark. Old styles: 74 problems; now 0 of
+  3 444. (Lesson kept in the CSS comment: the tokens are set on `svg`, not `:root` — on `:root` they also replaced the system's own
+  link and button colours in the text.)
+*To remove:* the "Windows high contrast package" block at the end of `page.css`, `vwForced()` + the `vw-fc` line in `vwOpen()`,
+`vw.fc` in `content.js` (both languages), `scripts/checks/forced-colors.cjs`.
+
+**Innovation — Sections NK-E / "Kosi" (`#services?tool=sections`, T-14; `SN_MAX` … `snFitLink()` in `app.js`, `sn:` + `tl.sections`
+in `content.js`, "Sections NK-E" block at the end of `page.css`):** the fit check, the plate tool and the Scale tool all end a too-big
+part with "big parts are often printed in sections and joined". This tool shows what that means for the visitor's own part. They
+enter length, width and height and get:
+- the **fewest equal sections** that each fit the X2D build volume, as a count per side (600 × 300 × 200 → 6 sections, 3 × 2 × 1),
+  the **size of one section** and **where the cuts fall** on each side (2 cuts at 200 · 400 mm; more than six cuts on a side → "one
+  every … mm");
+- **which side stands up:** when the count differs with the height, the width or the length along Z (the volume is 256 × 256 × 260),
+  a button for each way, fewest first; click or Enter / Space picks one, the pressed one again → back to the fewest;
+- the **whole part drawn in two views** (top + front, the sheet's line styles) with the cuts as red dashed lines and one section filled;
+- a part that fits → "No cut needed" with the fit check's own answer; more than 200 sections → the tool only says so and points to
+  the Scale tool.
+- **Hand-offs:** "Start a project with these sections" (ticks 3D printing, one brief line, replaced on a second visit), "Copy the
+  result", "How many sections fit on one plate?" (the plate tool gets one section + the count), "Or one piece at a smaller scale"
+  (the Scale tool gets the size); in: "Too big? See it in sections" under the fit check and "Print the model in sections" under the
+  Scale tool (the model size at the picked scale). Calculation link + printed footer / QR like the other tools
+  (`…tool=sections&l=600&w=300&h=200`, `&up=w` for a picked way); only numbers and a known side are read from a link.
+- In the tools index, the 3D-printing service sheet; folded on phones like every tool.
+- Facts used: only the published build volume (`BED`). **Nothing is said about joints, glue, tolerances, prices or print time** —
+  none of that is published; the note says the real cuts and the joining are decided with the design and confirmed with the quote.
+- Tested in Playwright (182 checks: EN 1280 light, SL 390 dark touch, SL 1280 dark, EN 390 light touch): empty state, count / piece /
+  cuts, cut lines in the drawing, the three ways + keyboard pick + focus + toggle back, calculation link out (clipboard) and in, a
+  hostile link ignored, copy, fits, over 200, decimal comma in SL, from the fit check, from the Scale tool, to the plate tool and the
+  Scale tool, the brief line through the order form (4 steps, nothing sent), index, service sheet, folded on the phone, no horizontal
+  scroll, no JS errors; a11y check clean; also in forced colours.
+- Limits (next steps): equal sections along the part's own axes only (no "cut where it suits the part", no turned part); no
+  allowance for joints (Nace would have to give the rule); not saved in My corner; no 3D view of the sections.
+*To remove:* see the comment above `var SN_MAX` in `app.js` (it lists every touched place).
+
+**Ideas for next time** (added to the list below)
+- Public: Sections — read the size from a 3D file (the file check's reader) and show the cuts on the model in the 3D viewer.
+- Public: Sections — a joint allowance / "largest section I want" field once Nace gives his rule; "Save in My corner".
+- Admin: Overview — "High contrast" row that runs the same contrast test on the admin's own charts and tags; a forced-colours look at /admin/.
+
 ## 2026-12-15 (daily run)
 
 **Checked** (on top of 8354910): build (86 pages); `sweep.cjs` on the local preview — home, #services, #work, two project sheets, #news,
@@ -3326,6 +3394,13 @@ Built: 2026-10-04 fit check (X2D build volume) on #services; 2026-10-04 search a
   language pairs, own-language feed first, feed checks in `seo.cjs`; fix: no silent drop at the 30-quote / 60-job limit.)
 - Admin: Backup — single-entry restore, open from the table, diff of a differing entry. Public: My corner to a file and back.
 - Admin: raise the 30 / 60 limits (Nace's call); "Archive" of delivered jobs.
+- (Built 2026-12-16: Sections NK-E — `#services?tool=sections`, a too-big part → the fewest equal sections that fit the X2D, section
+  size, cuts per side, which side stands up, two views with the cuts, hand-offs to the order form / plate tool / Scale tool and from
+  the fit check / Scale tool; "Windows high contrast" package as the improvement — drawings follow the system palette in forced
+  colours, tag marks, main button, Sheet settings note, `scripts/checks/forced-colors.cjs`; fix: drawings invisible with a hand-set
+  sheet colour in high contrast.)
+- Public: Sections — size from a 3D file + cuts shown in the 3D viewer; joint allowance / largest-section field (needs Nace's rule); My corner.
+- Admin: forced-colours look at /admin/ (charts, tags); Overview "High contrast" row.
 
 ## 2026-10-03 (second run)
 

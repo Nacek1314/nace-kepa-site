@@ -22,7 +22,7 @@ npx astro preview      # serves dist/ on http://localhost:4321 for Playwright ch
 Checks in `scripts/checks/` (run all of them before a push; Playwright is global, so `NODE_PATH=$(npm root -g)`):
 `sweep.cjs` (every view: JS errors, failed requests, horizontal scroll, one h1), `a11y.cjs` (names, labels, contrast, ids,
 heading order), `seo.cjs` (built pages: title / description length, canonical, hreflang, JSON-LD, sitemap — no Playwright),
-`no-rates.cjs` (no published rates).
+`no-rates.cjs` (no published rates), `forced-colors.cjs` (Windows high contrast: drawings and tag marks stay visible).
 
 ## Where things are
 

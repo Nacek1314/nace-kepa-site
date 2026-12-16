@@ -120,6 +120,15 @@ check and the plate tool; calculation link `#services?tool=scale&l=4.2&w=1.8&h=1
 `src/site/app.js`, `md:` in `src/site/content.js`). **Sitemap:** every entry names its EN / SL / x-default pair and carries a
 `<lastmod>` only where a real date is known (news) — `sitemapEntry` in `astro.config.mjs`, checked by `scripts/checks/seo.cjs`.
 
+**Sections NK-E** (`#services?tool=sections`, the last tool on `#services`; also "Too big? See it in sections" under the fit check
+and "Print the model in sections" under the Scale tool): the size of a part that is bigger than the printer → the fewest equal
+sections that each fit the X2D build volume, the size of one section, the cuts per side, a button per way the part can stand when
+the count differs, and the whole part in two views with the cuts in red. Hands the result to the order form, the plate tool and the
+Scale tool; calculation link `#services?tool=sections&l=600&w=300&h=200` (`SN_MAX` … `snFitLink()` in `src/site/app.js`, `sn:` in
+`src/site/content.js`). Only the build volume is used — nothing about joints, prices or print time. **Windows high contrast:** in
+forced-colours mode every `<svg>` takes its colour tokens from the system palette, status tags keep a mark and the main button a
+second line (block at the end of `src/site/page.css`); checked by `scripts/checks/forced-colors.cjs`.
+
 **Plain reading NK-X** (`#explain`; the glossary page, Find anything): a visitor pastes a quote, a brief or an e-mail and every
 term the glossary explains is marked in the text and explained underneath in order of first mention (count per term, link into
 the glossary, "Copy the explanations", "Try an example" from the services' "What you get" lists). The text stays in the tab's
